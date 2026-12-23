@@ -1,0 +1,5 @@
+*.exe
+*.uf2
+*.gp2040
+full-config.json
+updater-log.txt

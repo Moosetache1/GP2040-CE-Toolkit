@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>GP2040-CE Desktop</title>
+<style>
+:root{--pink:#ec008c;--link:#c70076;--bg:#fff;--bar:#fff;--card:#fff;--head:#f7f7f8;--ink:#212529;--dim:#5c636a;--line:#dcdfe2;--fill:#e9ecef;--good:#0f5132;--goodbg:#d1e7dd;--bad:#842029;--badbg:#f8d7da;--warn:#664d03;--warnbg:#fff3cd;color-scheme:light}
+[data-theme=dark]{--link:#ff6abf;--bg:#1b1b1d;--bar:#242526;--card:#212224;--head:#2a2b2e;--ink:#e3e3e3;--dim:#a9adb2;--line:#414449;--fill:#3a3d41;--good:#a3dcbd;--goodbg:#16301f;--bad:#f1aeb5;--badbg:#3a191d;--warn:#ffda6a;--warnbg:#332a0c;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{height:100%}body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif}
+#bar{display:flex;align-items:center;gap:4px;height:58px;padding:0 12px;background:var(--bar);box-shadow:0 1px 2px #0000001a;flex:none;position:relative}
+#bar b{color:var(--link);font-size:20px;font-weight:800;font-style:italic;letter-spacing:.01em;margin-right:14px;white-space:nowrap}
+#bar button{font:inherit;color:var(--ink);background:none;border:0;border-bottom:3px solid transparent;height:58px;padding:3px 12px 0;cursor:pointer}#bar button:hover:enabled{color:var(--link)}#bar button[aria-current=page]{color:var(--link);border-color:var(--pink)}#bar button:disabled{opacity:.5;cursor:default}
+#new{background:var(--pink);color:#fff;border-radius:6px;font-size:12px;font-weight:700;padding:2px 7px;margin-left:6px;pointer-events:none}
+#cfg{flex:1;border:0;width:100%;background:var(--bg)}#panel{flex:1;overflow:auto}#in{max-width:860px;margin:0 auto;padding:28px 20px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;margin-bottom:16px}.ch{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 16px;padding:10px 20px;background:var(--head);border-bottom:1px solid var(--line);border-radius:5px 5px 0 0}.cb{padding:24px 20px;outline:0}
+h1{font-size:16px;margin:0;font-weight:700}h2{font-size:26px;line-height:1.25;margin:0 0 10px;font-weight:600;text-wrap:balance}p{margin:0 0 12px;max-width:66ch}.dim{color:var(--dim)}
+.btn{font:inherit;border-radius:6px;padding:8px 16px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}.btn:hover:enabled{border-color:var(--pink);color:var(--link)}.btn.go{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700}.btn.go:hover:enabled{background:#c90077;border-color:#c90077;color:#fff}.btn:disabled{opacity:.5;cursor:default}
+.lk{font:inherit;background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer}:is(button,select,summary,input):focus-visible{outline:3px solid color-mix(in srgb,var(--pink) 55%,transparent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.note{border-radius:6px;padding:12px 16px;margin:0 0 16px;max-width:none;overflow-wrap:anywhere}.bad{background:var(--badbg);color:var(--bad)}.warn{background:var(--warnbg);color:var(--warn)}.good{background:var(--goodbg);color:var(--good)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 24px;margin:16px 0 0}dt{color:var(--dim)}dd{margin:0;overflow-wrap:anywhere}
+.bar{height:16px;background:var(--fill);border-radius:6px;overflow:hidden;margin-top:16px}.bar i{display:block;height:100%;background:var(--pink);transition:width .2s}@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+ol{padding-left:22px;margin:0}li{margin:6px 0}details{padding:12px 20px}summary{cursor:pointer;font-weight:600}
+kbd{font:inherit;font-weight:600;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 7px;background:var(--head)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 Menlo,Consolas,monospace;max-height:320px;overflow:auto;margin:12px 0 4px}select{font:inherit;padding:8px;border-radius:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);max-width:100%}label.c{display:flex;gap:8px;align-items:center}input[type=checkbox]{accent-color:var(--pink);width:16px;height:16px}
+</style>
+<nav id="bar"><b>GP2040-CE Desktop</b><button id="tc">Configurator</button><button id="tu">Firmware Updates<span id="new" hidden>New</span></button></nav>
+<div id="panel"><div id="in"><div id="err" class="note bad" role="alert" hidden></div>
+<section class="card"><div class="ch"><h1 id="ttl">Connect</h1><label class="c dim"><input type="checkbox" id="beta"> Include beta versions</label></div><div class="cb" id="main" tabindex="-1" aria-live="polite"></div></section>
+<details id="nd" class="card" hidden><summary id="nt"></summary><pre id="notes"></pre></details>
+<details class="card"><summary>Activity log</summary><pre id="log"></pre></details></div></div>
+<iframe id="cfg" title="GP2040-CE Configurator" hidden></iframe>
+<script>
+const $=i=>document.getElementById(i);let S={},last='',model='',tab='config',loaded='',net=false;history.replaceState(null,'','/_app/');
+const e=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const act=async(d,x={})=>{const r=await(await fetch('/_app/act',{method:'POST',body:JSON.stringify({do:d,...x})})).json();if(r.error){$('err').textContent=r.error;$('err').hidden=false}};
+const btn=(d,t,go,off)=>`<button data-do="${d}" class="btn ${go?'go':''}" ${off?'disabled':''}>${t}</button>`;
+const how='<ol><li>Unplug the controller.</li><li>Hold <kbd>Start</kbd> and plug it back in.</li><li>Keep holding for two seconds, then let go.</li></ol>';
+function view(s){const b=s.board,t=s.target;
+ if(s.phase=='preparing'||s.phase=='flashing'){const wait=s.step.startsWith('Unplug');
+  return `<h2>${e(s.step)}</h2><p class="dim">${s.phase=='preparing'?'Nothing on your controller changes during this part.':wait?'I will carry on by myself once it appears.':'This takes under a minute.'}</p>${wait?'':`<div class="bar" role="progressbar" aria-valuenow="${s.percent}"><i style="width:${s.percent}%"></i></div>`}${s.step.startsWith('Writing')?'':`<div class="row">${btn('cancel','Stop')}</div>`}`}
+ if(s.phase=='ready')return `<h2>Backed up and ready to update</h2>${s.warning?`<p class="note warn">${e(s.warning)}</p>`:''}${t&&t.big?'<p class="note warn">This is a big version jump. Read the release notes below before you continue.</p>':''}<p>Keep the controller plugged in. It restarts into flash mode by itself.</p><dl><dt>Going from</dt><dd>${e(s.backup.version)}</dd><dt>Going to</dt><dd>${e(t?t.tag:'')}</dd><dt>Backup</dt><dd>${e(s.backup.dir)}</dd></dl><div class="row">${btn('flash','Update now',1)}${btn('folder','Open backup')}${btn('cancel','Not now')}</div>`;
+ if(s.phase=='done')return s.verified?`<h2>${s.verified.startsWith('Confirmed')?'Update confirmed':'Check your controller'}</h2><p>${e(s.verified)}</p><p class="dim">Unplug it and plug it back in normally to play.</p><p class="dim">If anything looks wrong, choose Restore from backup and load settings.gp2040 from your backup folder.</p><div class="row">${btn('reset','Finish',1)}<button class="btn" id="restore">Restore from backup</button>${btn('folder','Open backup')}</div>`:`<h2>Firmware written</h2><p>Your controller restarted and should already work. To confirm the version and check your buttons carried over:</p>${how}<div class="row">${btn('reset','Skip the check')}${btn('folder','Open backup')}</div>`;
+ if(!b)return s.drive?`<h2>That's flash mode. I need settings mode first</h2><p>Your settings can't be read or backed up in flash mode. Do this instead:</p>${how}<p class="dim" style="margin-top:12px">When you update, I put it into flash mode for you.</p>`:`<h2>Plug in your controller</h2><p>Open your settings and check for firmware updates, all from here.</p>${how}<p class="dim" style="margin-top:14px">Looking for it now. This screen changes by itself when it appears.</p>`;
+ const info=`<dl><dt>Controller</dt><dd>${e(b.boardConfigLabel||b.boardConfig)} (${e(b.boardConfig)})</dd><dt>Installed</dt><dd>${e(b.version)}</dd><dt>Newest</dt><dd>${t?e(t.tag)+(t.beta?' beta':'')+(t.date?', '+e(t.date):''):'Unknown'}</dd></dl>`;
+ if(!t)return `<h2>Controller found</h2><p>${s.netError?e(s.netError)+'.':'Checking GitHub for firmware.'}</p>${info}<div class="row">${btn('check','Check again',1)}</div>`;
+ const ok=s.notice?`<p class="note good">${e(s.notice)} <button class="lk" data-do="folder">Open folder</button></p>`:'';const head={newer:'An update is available',same:'You are up to date',older:'You are ahead of the newest release',unknown:'Controller found'}[t.relation];
+ const none=!t.board;if(none&&!t.boards.includes(model))model='';
+ const pick=none?`<p class="note warn" style="margin-top:16px">${e(t.tag)} has no build named ${e(b.boardConfig)}. Models are sometimes split up or renamed. Choose the exact name printed on your controller or its box. If you are not sure, stop here.</p><select id="model" aria-label="Controller model"><option value="">Choose your exact model</option>${t.boards.map(x=>`<option ${x==model?'selected':''}>${e(x)}</option>`).join('')}</select>`:'';
+ return `${ok}<h2>${head}</h2>${info}${pick}<div class="row">${btn('prepare',t.relation=='newer'?'Back up and update':'Back up and reinstall',t.relation=='newer',none&&!model)}${btn('backup','Back up only')}${btn('check','Check again')}</div>`}
+
+const frame=$('cfg');
+function theme(){let t='auto';try{t=localStorage.getItem('savedColorScheme')||'auto'}catch{}
+ document.documentElement.dataset.theme=t=='auto'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):t}
+function show(t){tab=t;draw();if(t=='update')$('main').focus({preventScroll:true})}
+// Adds a Firmware Updates entry to the configurator's own menu, so both feel like one app.
+function join(){let d;try{d=frame.contentDocument}catch{return}
+ const nav=d?.querySelector('.nav-menu');net=!!nav;
+ if(nav){let a=d.getElementById('fw-updates');if(!a){a=d.createElement('a');a.id='fw-updates';a.className='nav-link';a.href='#';a.setAttribute('role','button');nav.append(a);a.onclick=v=>{v.preventDefault();show('update')}}
+  const n=S.target?.relation=='newer',t='Firmware Updates';if(a.dataset.n!=String(n)){a.dataset.n=n;a.textContent=t;if(n){const b=d.createElement('span');b.className='badge text-bg-primary ms-1';b.textContent='New';a.append(b)}}}
+ $('bar').hidden=!$('panel').hidden?false:net;theme()}
+frame.onload=()=>{let d;try{d=frame.contentDocument}catch{return}if(!d||d.URL=='about:blank')return;
+ // The configurator's own download button would leave the app without a backup, so send it to the updater.
+ d.addEventListener('click',v=>{const a=v.target.closest?.('a[href]');if(a&&/github\.com\/OpenStickCommunity\/GP2040-CE\/releases\/(download|tag)\//i.test(a.href)){v.preventDefault();v.stopPropagation();show('update')}},true);join()};
+setInterval(join,700);
+function draw(){const b=S.board,busy=['preparing','flashing','ready','done'].includes(S.phase);
+ const id=b?b.boardConfig+b.version:'';
+ if(id&&!busy&&loaded!=id){loaded=id;frame.src='/'}
+ if(!b&&!busy&&loaded){loaded='';net=false;frame.src='about:blank'}
+ const cfg=tab=='config'&&b&&!busy;
+ frame.hidden=!cfg;$('panel').hidden=!!cfg;$('bar').hidden=!!cfg&&net;
+ $('tc').setAttribute('aria-current',cfg?'page':'false');$('tu').setAttribute('aria-current',tab=='update'||busy?'page':'false');$('tc').disabled=busy;$('new').hidden=S.target?.relation!='newer'||!b;
+ $('ttl').textContent=!b&&!busy?'Connect':'Firmware Updates';
+ const h=view(S);if(h!=last){$('main').innerHTML=last=h}
+ $('beta').checked=S.beta;$('beta').disabled=!['idle','done'].includes(S.phase);$('err').hidden=!S.error;$('err').textContent=S.error;$('log').textContent=S.log?.join('\n')||'';
+ const t=S.target;$('nd').hidden=!t||!t.notes;if(t){$('nt').textContent='Release notes for '+t.tag;if($('notes').textContent!=t.notes)$('notes').textContent=t.notes}theme()}
+document.onclick=async x=>{const d=x.target.dataset?.do;if(d)await act(d,{board:model});if(x.target.id=='tc')show('config');if(x.target.id=='tu')show('update');
+ if(x.target.id=='restore'){await act('reset');loaded=S.board?S.board.boardConfig+S.board.version:'';frame.src='/backup';tab='config';draw()}};
+document.onchange=x=>{if(x.target.id=='beta')act('beta',{on:x.target.checked});if(x.target.id=='model'){model=x.target.value;draw()}};
+const es=new EventSource('/_app/events');es.onmessage=m=>{S=JSON.parse(m.data);draw()};es.onerror=()=>{$('err').textContent='The app stopped. Close this window and open it again.';$('err').hidden=false;$('panel').hidden=false;frame.hidden=true;$('bar').hidden=false};
+</script></html>

@@ -1,0 +1,652 @@
+// GP2040-CE Updater: back up a controller's settings, then update its firmware.
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	_ "embed"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"net"
+	"net/http"
+	"net/http/httputil"
+	"net/url"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+//go:embed ui.html
+var page string
+
+type Target struct {
+	Tag      string   `json:"tag"`
+	Date     string   `json:"date"`
+	Beta     bool     `json:"beta"`
+	Notes    string   `json:"notes"`
+	Page     string   `json:"page"`
+	Relation string   `json:"relation"` // newer, same, older, unknown
+	Big      bool     `json:"big"`
+	Board    string   `json:"board"` // matching build, empty when there is none
+	Boards   []string `json:"boards"`
+}
+type State struct {
+	Phase    string   `json:"phase"` // idle preparing ready flashing done
+	Step     string   `json:"step"`
+	Percent  int      `json:"percent"`
+	Board    *Board   `json:"board"`
+	Known    *Board   `json:"known"`
+	Drive    string   `json:"drive"`
+	Beta     bool     `json:"beta"`
+	Target   *Target  `json:"target"`
+	NetError string   `json:"netError"`
+	Error    string   `json:"error"`
+	Warning  string   `json:"warning"`
+	Notice   string   `json:"notice"`
+	Backup   *Backup  `json:"backup"`
+	Verified string   `json:"verified"`
+	Log      []string `json:"log"`
+}
+type App struct {
+	mu       sync.Mutex
+	s        State
+	subs     map[chan struct{}]bool
+	lastSub  time.Time
+	releases []Release
+	fw       []byte
+	fwInfo   uf2Info
+	fwTag    string
+	fwBoard  string
+	old      Board
+	root     string
+	cancel   context.CancelFunc
+	misses   int
+	inflight atomic.Int32 // configurator requests waiting on the controller
+	lastOK   atomic.Int64 // when the controller last answered one
+}
+
+func (a *App) set(f func(*State)) {
+	a.mu.Lock()
+	f(&a.s)
+	for c := range a.subs {
+		select {
+		case c <- struct{}{}:
+		default:
+		}
+	}
+	a.mu.Unlock()
+}
+func (a *App) log(f string, v ...any) {
+	line := time.Now().Format("15:04:05") + "  " + fmt.Sprintf(f, v...)
+	a.set(func(s *State) {
+		s.Log = append(s.Log, line)
+		if len(s.Log) > 200 {
+			s.Log = s.Log[len(s.Log)-200:]
+		}
+	})
+	if h, err := os.OpenFile(filepath.Join(a.root, "updater-log.txt"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644); err == nil {
+		fmt.Fprintln(h, time.Now().Format("2006-01-02")+" "+line)
+		h.Close()
+	}
+}
+
+type flashDrive struct{ root, chip string }
+
+func flashDrives() (out []flashDrive) {
+	for _, r := range removableRoots() {
+		b, err := os.ReadFile(filepath.Join(r, "INFO_UF2.TXT"))
+		if err != nil {
+			continue
+		}
+		t := strings.ToUpper(string(b))
+		if strings.Contains(t, "RP2350") {
+			out = append(out, flashDrive{r, "RP2350"})
+		} else if strings.Contains(t, "RPI-RP2") {
+			out = append(out, flashDrive{r, "RP2040"})
+		}
+	}
+	return
+}
+
+// retarget works out which release fits the connected controller. Call with a.mu held.
+func (a *App) retarget() {
+	a.s.Target = nil
+	r := pick(a.releases, a.s.Beta)
+	if r == nil {
+		return
+	}
+	v := parseVersion(r.Tag)
+	t := &Target{Tag: r.Tag, Beta: r.isBeta(), Notes: r.Body, Page: r.Page, Boards: r.boards(), Relation: "unknown"}
+	if p, err := time.Parse(time.RFC3339, r.Published); err == nil {
+		t.Date = p.Format("Jan 2, 2006")
+	}
+	if b := a.s.Known; b != nil {
+		if c := parseVersion(b.Version); c.ok {
+			switch d := v.cmp(c); {
+			case d > 0:
+				t.Relation = "newer"
+			case d == 0:
+				t.Relation = "same"
+			default:
+				t.Relation = "older"
+			}
+			t.Big = v.n[0] != c.n[0] || v.n[1] != c.n[1]
+		}
+		if as := r.assetFor(b.Config); as != nil {
+			t.Board = b.Config
+		}
+	}
+	a.s.Target = t
+}
+
+func (a *App) checkReleases() {
+	a.log("Checking GitHub for firmware")
+	rs, err := fetchReleases(context.Background())
+	if err != nil {
+		a.log("Update check failed: %v", err)
+		a.set(func(s *State) { s.NetError = err.Error() })
+		return
+	}
+	a.set(func(s *State) { a.releases = rs; s.NetError = ""; a.retarget() })
+	if t := a.snapshot().Target; t != nil {
+		a.log("Newest firmware on offer is %s", t.Tag)
+	}
+}
+func (a *App) snapshot() State { a.mu.Lock(); defer a.mu.Unlock(); return a.s }
+
+func (a *App) watch() {
+	for {
+		s := a.snapshot()
+		// Page loads and button tests keep the controller busy, and prove it is there. Do not poll on top.
+		busy := a.inflight.Load() > 0 || time.Since(time.UnixMilli(a.lastOK.Load())) < 3*time.Second
+		if s.Phase != "preparing" && s.Phase != "flashing" && !(busy && s.Board != nil) {
+			b := findBoard(context.Background())
+			drive := ""
+			if d := flashDrives(); len(d) > 0 {
+				drive = d[0].root
+			}
+			a.sight(b, drive)
+		}
+		time.Sleep(1200 * time.Millisecond)
+	}
+}
+
+func (a *App) sight(b *Board, drive string) {
+	a.mu.Lock()
+	if a.s.Phase == "preparing" || a.s.Phase == "flashing" {
+		a.mu.Unlock()
+		return
+	}
+	had := a.s.Board
+	if b == nil {
+		if a.misses++; a.misses < 3 && drive == "" {
+			b = had // ride out a slow answer
+		}
+	} else {
+		a.misses = 0
+	}
+	same := reflect.DeepEqual(had, b) && a.s.Drive == drive
+	phase := a.s.Phase
+	a.mu.Unlock()
+	if same {
+		return
+	}
+	a.set(func(s *State) {
+		s.Board, s.Drive = b, drive
+		if b != nil {
+			if s.Known == nil || *s.Known != *b {
+				if phase == "ready" {
+					s.Phase, a.fw = "idle", nil
+					s.Error = "A different controller is plugged in, so I cleared the prepared update."
+				}
+				s.Known = b
+				if phase != "done" {
+					s.Backup = nil
+				}
+			}
+			a.retarget()
+		}
+	})
+	if b != nil && (had == nil || *had != *b) {
+		a.log("Controller found: %s, firmware %s", b.Config, b.Version)
+		if phase == "done" {
+			a.verify(*b)
+		}
+	} else if b == nil && had != nil {
+		a.log("Controller disconnected")
+	}
+	if drive != "" && b == nil {
+		a.log("A board is in flash mode at %s", drive)
+	}
+}
+
+func (a *App) verify(b Board) {
+	s := a.snapshot()
+	msg := ""
+	got, want := parseVersion(b.Version), parseVersion(a.fwTag)
+	if !got.ok || got.n != want.n || got.pre != want.pre {
+		msg = fmt.Sprintf("The controller reports %s, not %s. The update may not have taken.", b.Version, a.fwTag)
+	} else {
+		msg = "Confirmed: your controller is running " + b.Version + "."
+		var now obj
+		if raw, err := boardGet(context.Background(), "/api/getPinMappings", 12*time.Second); err == nil && json.Unmarshal(raw, &now) == nil && s.Backup != nil {
+			changed := 0
+			for k, v := range s.Backup.pins {
+				if n, ok := now[k]; ok && !reflect.DeepEqual(samePin(n), samePin(v)) {
+					changed++
+				}
+			}
+			if changed == 0 {
+				msg += " Your button layout is the same as before."
+			} else {
+				msg += fmt.Sprintf(" %d button settings look different, so check them or restore your backup.", changed)
+			}
+		}
+	}
+	a.log("%s", msg)
+	a.set(func(s *State) { s.Verified = msg })
+}
+
+// samePin reduces a pin entry to its action, since newer firmware adds extra fields.
+func samePin(v any) any {
+	if m, ok := v.(obj); ok {
+		if x, ok := m["action"]; ok {
+			return x
+		}
+	}
+	return v
+}
+
+func (a *App) fail(err error) {
+	if err == context.Canceled {
+		a.log("Stopped")
+		a.set(func(s *State) { s.Phase, s.Step = "idle", "" })
+		return
+	}
+	a.log("Problem: %v", err)
+	a.set(func(s *State) { s.Phase, s.Step, s.Error = "idle", "", "Something stopped the job: "+err.Error()+"." })
+}
+
+// backupOnly saves the settings without going on to an update.
+func (a *App) backupOnly(ctx context.Context, b Board) {
+	a.log("Backing up your settings")
+	a.set(func(s *State) { s.Step = "Backing up your settings" })
+	bk, err := backupBoard(ctx, a.root, b, func(p int) { a.set(func(s *State) { s.Percent = p }) })
+	if err != nil {
+		a.fail(err)
+		return
+	}
+	a.log("Backup saved: %d groups of settings in %s", bk.Count, bk.Dir)
+	a.set(func(s *State) { s.Phase, s.Step, s.Backup, s.Notice = "idle", "", bk, "Backup saved to "+bk.Dir })
+}
+
+// prepare backs the controller up, then downloads and checks the new firmware. It changes nothing.
+func (a *App) prepare(ctx context.Context, b Board, r Release, as Asset, chosen string) {
+	say := func(t string) func(int) {
+		a.log("%s", t)
+		a.set(func(s *State) { s.Step, s.Percent = t, 0 })
+		return func(p int) { a.set(func(s *State) { s.Percent = min(p, 100) }) }
+	}
+	bk, err := backupBoard(ctx, a.root, b, say("Backing up your settings"))
+	if err != nil {
+		a.fail(err)
+		return
+	}
+	a.log("Backup saved: %d groups of settings in %s", bk.Count, bk.Dir)
+	fw, err := download(ctx, as, say("Downloading "+r.Tag+" for "+chosen))
+	if err != nil {
+		a.fail(err)
+		return
+	}
+	info, err := checkUF2(fw)
+	if err != nil {
+		a.fail(err)
+		return
+	}
+	a.log("Firmware checked: %d blocks for %s", info.Blocks, info.Chip())
+	warn := ""
+	for i := range a.releases { // keep the current firmware beside the backup, as a way back
+		if o := a.releases[i]; strings.EqualFold(strings.TrimPrefix(o.Tag, "v"), strings.TrimPrefix(b.Version, "v")) {
+			if oa := o.assetFor(b.Config); oa != nil {
+				if ob, err := download(ctx, *oa, say("Saving a copy of your current firmware")); err == nil {
+					if _, err := checkUF2(ob); err == nil && os.WriteFile(filepath.Join(bk.Dir, oa.Name), ob, 0o644) == nil {
+						a.log("Saved your current firmware as a way back: %s", oa.Name)
+					}
+				}
+			}
+		}
+	}
+	if ctx.Err() != nil {
+		a.fail(context.Canceled)
+		return
+	}
+	if info.TouchesSettings {
+		warn = "This firmware file replaces the settings on the controller. You will need to restore your backup afterward."
+	}
+	a.set(func(s *State) {
+		a.fw, a.fwInfo, a.fwTag, a.fwBoard, a.old = fw, info, r.Tag, chosen, b
+		s.Phase, s.Step, s.Backup, s.Warning = "ready", "", bk, warn
+	})
+}
+
+func (a *App) flash(ctx context.Context) {
+	say := func(t string) { a.log("%s", t); a.set(func(s *State) { s.Step, s.Percent = t, 0 }) }
+	fail := func(err error) { // the backup and download stay ready, so flashing can be retried
+		if err == context.Canceled {
+			a.log("Stopped before anything was written")
+			a.set(func(s *State) { s.Phase, s.Step = "ready", "" })
+			return
+		}
+		a.log("Problem: %v", err)
+		a.set(func(s *State) { s.Phase, s.Step, s.Error = "ready", "", err.Error() })
+	}
+	ds := flashDrives()
+	if len(ds) > 1 {
+		fail(fmt.Errorf("Two boards are in flash mode. Unplug the one you are not updating, then try again."))
+		return
+	}
+	manual := "Unplug the controller, hold Select + Start + Up, and plug it back in"
+	b := findBoard(ctx)
+	if b != nil && len(ds) == 1 {
+		fail(fmt.Errorf("Another board is already in flash mode. Unplug it, then try again."))
+		return
+	}
+	if b != nil && *b != a.old {
+		fail(fmt.Errorf("This is not the controller I backed up. Plug that one back in."))
+		return
+	}
+	asked := time.Now()
+	if b != nil {
+		say("Restarting the controller into flash mode")
+		if err := rebootToFlash(ctx); err != nil {
+			a.log("No reply to the restart request, which is normal: %v", err)
+		}
+	} else if len(ds) == 0 {
+		say(manual)
+	}
+	told := b == nil
+	for len(ds) == 0 {
+		select {
+		case <-ctx.Done():
+			fail(context.Canceled)
+			return
+		case <-time.After(500 * time.Millisecond):
+		}
+		if !told && time.Since(asked) > 20*time.Second {
+			told = true
+			say(manual)
+		}
+		if time.Since(asked) > 5*time.Minute {
+			fail(fmt.Errorf("The controller never showed up in flash mode. Nothing was changed. Try again."))
+			return
+		}
+		ds = flashDrives()
+	}
+	if len(ds) > 1 {
+		fail(fmt.Errorf("Two boards are in flash mode. Unplug the one you are not updating, then try again."))
+		return
+	}
+	d := ds[0]
+	if d.chip != a.fwInfo.Chip() {
+		fail(fmt.Errorf("This board has an %s chip but the firmware is for %s. Nothing was changed.", d.chip, a.fwInfo.Chip()))
+		return
+	}
+	time.Sleep(700 * time.Millisecond) // let Windows finish mounting it
+	if ctx.Err() != nil {
+		fail(context.Canceled)
+		return
+	}
+	say("Writing the firmware. Do not unplug")
+	if err := a.write(d.root); err != nil {
+		fail(fmt.Errorf("The firmware did not finish writing (%v). Your controller is not broken: unplug it, hold Select + Start + Up or its BOOTSEL button while plugging it in, then press Update again.", err))
+		return
+	}
+	gone := false
+	for i := 0; i < 60 && !gone; i++ {
+		_, err := os.Stat(filepath.Join(d.root, "INFO_UF2.TXT"))
+		if gone = err != nil; !gone {
+			time.Sleep(500 * time.Millisecond)
+		}
+	}
+	if !gone {
+		fail(fmt.Errorf("The firmware was copied but the controller did not restart. Unplug it, hold Select + Start + Up while plugging it in, then try again."))
+		return
+	}
+	a.log("Firmware %s written. The controller restarted", a.fwTag)
+	a.set(func(s *State) { s.Phase, s.Step, s.Board, s.Drive, s.Verified = "done", "", nil, "", "" })
+}
+
+func (a *App) write(root string) error {
+	h, err := os.OpenFile(filepath.Join(root, "firmware.uf2"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
+	if err != nil {
+		return err
+	}
+	const chunk = 64 << 10
+	for o := 0; o < len(a.fw); o += chunk {
+		e := min(o+chunk, len(a.fw))
+		if _, err := h.Write(a.fw[o:e]); err != nil {
+			h.Close()
+			return err
+		}
+		a.set(func(s *State) { s.Percent = e * 100 / len(a.fw) })
+	}
+	// The board restarts itself on the last block, so the final sync and close may fail: that is success.
+	if err := h.Sync(); err != nil {
+		a.log("Drive went away on the final step, which is normal")
+	}
+	h.Close()
+	return nil
+}
+
+func (a *App) act(name string, q obj) string {
+	str := func(k string) string { v, _ := q[k].(string); return v }
+	switch name {
+	case "check":
+		go a.checkReleases()
+	case "beta":
+		on, _ := q["on"].(bool)
+		a.set(func(s *State) {
+			if s.Phase == "idle" || s.Phase == "done" {
+				s.Beta = on
+				a.retarget()
+			}
+		})
+	case "prepare":
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if a.s.Phase != "idle" || a.s.Board == nil || a.s.Target == nil {
+			return "Plug the controller in first."
+		}
+		r := pick(a.releases, a.s.Beta)
+		want := a.s.Target.Board
+		if want == "" {
+			want = str("board")
+		}
+		as := r.assetFor(want)
+		if as == nil {
+			return "Choose your controller model first."
+		}
+		ctx, c := context.WithCancel(context.Background())
+		a.cancel = c
+		a.s.Phase, a.s.Error, a.s.Warning, a.s.Notice, a.s.Step, a.s.Percent = "preparing", "", "", "", "Starting", 0
+		go a.prepare(ctx, *a.s.Board, *r, *as, want)
+	case "backup":
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if a.s.Phase != "idle" || a.s.Board == nil {
+			return "Plug the controller in first."
+		}
+		ctx, c := context.WithCancel(context.Background())
+		a.cancel = c
+		a.s.Phase, a.s.Error, a.s.Notice, a.s.Step, a.s.Percent = "preparing", "", "", "Starting", 0
+		go a.backupOnly(ctx, *a.s.Board)
+	case "flash":
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if a.s.Phase != "ready" || a.fw == nil || a.s.Backup == nil {
+			return "The backup has to finish first."
+		}
+		ctx, c := context.WithCancel(context.Background())
+		a.cancel = c
+		a.s.Phase, a.s.Error, a.s.Step, a.s.Percent = "flashing", "", "Starting", 0
+		go a.flash(ctx)
+	case "cancel":
+		a.mu.Lock()
+		if a.cancel != nil {
+			a.cancel()
+		}
+		if a.s.Phase == "ready" {
+			a.s.Phase, a.fw, a.s.Error = "idle", nil, ""
+		}
+		a.mu.Unlock()
+		a.set(func(*State) {})
+	case "reset":
+		a.set(func(s *State) {
+			if s.Phase == "done" {
+				s.Phase, s.Error, s.Verified, a.fw = "idle", "", "", nil
+				a.retarget()
+			}
+		})
+	case "folder":
+		p := a.root
+		if b := a.snapshot().Backup; b != nil {
+			p = b.Dir
+		}
+		openFolder(p)
+	default:
+		return "Unknown action."
+	}
+	return ""
+}
+
+// configurator passes everything outside /_app/ straight to the controller, so the pages shown
+// are always the controller's own and always match its firmware.
+func (a *App) configurator() http.HandlerFunc {
+	to, _ := url.Parse(boardURL)
+	p := &httputil.ReverseProxy{
+		Rewrite: func(q *httputil.ProxyRequest) {
+			q.SetURL(to)
+			for _, h := range []string{"Cookie", "Origin", "Referer"} {
+				q.Out.Header.Del(h)
+			}
+		},
+		// The controller runs a very small web server, so send it only a few requests at a time.
+		Transport: &http.Transport{Proxy: nil, DisableKeepAlives: true, MaxConnsPerHost: 4, DisableCompression: true, DialContext: (&net.Dialer{Timeout: 5 * time.Second}).DialContext},
+		ModifyResponse: func(r *http.Response) error {
+			a.lastOK.Store(time.Now().UnixMilli())
+			if !strings.HasPrefix(r.Request.URL.Path, "/assets/") { // never show last version's pages after an update
+				r.Header.Set("Cache-Control", "no-store")
+			}
+			return nil
+		},
+		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			http.Error(w, "The controller did not answer.", http.StatusBadGateway)
+		},
+	}
+	return func(w http.ResponseWriter, r *http.Request) {
+		if ph := a.snapshot().Phase; ph == "preparing" || ph == "flashing" {
+			http.Error(w, "A backup or update is running.", http.StatusServiceUnavailable)
+			return
+		}
+		a.inflight.Add(1)
+		defer a.inflight.Add(-1)
+		p.ServeHTTP(w, r)
+	}
+}
+
+func main() {
+	home, _ := os.UserHomeDir()
+	docs := filepath.Join(home, "Documents")
+	if _, err := os.Stat(docs); err != nil {
+		docs = home
+	}
+	a := &App{subs: map[chan struct{}]bool{}, lastSub: time.Now(), root: filepath.Join(docs, "GP2040-CE Backups")}
+	a.s.Phase = "idle"
+	os.MkdirAll(a.root, 0o755)
+	// A steady address lets the configurator remember its theme, language and button labels.
+	ln, err := net.Listen("tcp", "127.0.0.1:47240")
+	if err != nil {
+		ln, err = net.Listen("tcp", "127.0.0.1:0")
+	}
+	if err != nil {
+		fatal("The updater could not start: " + err.Error())
+		return
+	}
+	host := ln.Addr().String()
+	kb := make([]byte, 16)
+	rand.Read(kb)
+	key := hex.EncodeToString(kb)
+	mux := http.NewServeMux()
+	guard := func(h http.HandlerFunc) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			c, _ := r.Cookie("gp2040app")
+			ok := c != nil && c.Value == key
+			if r.URL.Path == "/_app/" && r.URL.Query().Get("k") == key {
+				http.SetCookie(w, &http.Cookie{Name: "gp2040app", Value: key, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
+				ok = true
+			}
+			if o := r.Header.Get("Origin"); r.Host != host || !ok || (o != "" && o != "http://"+host) {
+				http.Error(w, "Open this from the GP2040-CE app.", 403)
+				return
+			}
+			h(w, r)
+		}
+	}
+	mux.HandleFunc("/", guard(a.configurator()))
+	mux.HandleFunc("GET /_app/", guard(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		fmt.Fprint(w, page)
+	}))
+	mux.HandleFunc("POST /_app/act", guard(func(w http.ResponseWriter, r *http.Request) {
+		var q obj
+		json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&q)
+		n, _ := q["do"].(string)
+		json.NewEncoder(w).Encode(obj{"error": a.act(n, q)})
+	}))
+	mux.HandleFunc("GET /_app/events", guard(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		c := make(chan struct{}, 1)
+		c <- struct{}{}
+		a.mu.Lock()
+		a.subs[c] = true
+		a.mu.Unlock()
+		defer func() { a.mu.Lock(); delete(a.subs, c); a.lastSub = time.Now(); a.mu.Unlock() }()
+		for {
+			select {
+			case <-r.Context().Done():
+				return
+			case <-time.After(15 * time.Second):
+				fmt.Fprint(w, ": hi\n\n")
+			case <-c:
+				a.mu.Lock()
+				b, _ := json.Marshal(a.s)
+				a.mu.Unlock()
+				fmt.Fprintf(w, "data: %s\n\n", b)
+			}
+			w.(http.Flusher).Flush()
+		}
+	}))
+	go http.Serve(ln, mux)
+	go a.checkReleases()
+	go a.watch()
+	if err := openWindow("http://" + host + "/_app/?k=" + key); err != nil {
+		fatal("Could not open the updater window: " + err.Error())
+		return
+	}
+	for { // close down a while after the window does, but never mid-job
+		time.Sleep(2 * time.Second)
+		a.mu.Lock()
+		quit := len(a.subs) == 0 && time.Since(a.lastSub) > 45*time.Second && a.s.Phase != "flashing" && a.s.Phase != "preparing"
+		a.mu.Unlock()
+		if quit {
+			return
+		}
+	}
+}
