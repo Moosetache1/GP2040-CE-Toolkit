@@ -14,6 +14,12 @@ The code, tests and this guide were written by Claude, Anthropic's AI model. Mus
 2. Unplug the controller, hold **Start**, and plug it back in.
 3. The configurator opens by itself. Choose **Firmware Updates** in its menu to back up or update.
 
+## Backups & Layouts
+
+- **Button layouts:** save the current button mapping and profiles under a name, then switch between them. The buttons you had before are kept as "Before last switch".
+- **Restore:** puts a backup back on the controller. It saves the current settings first, loads the backup through the configurator's own Backup page, then reads everything back and says what matched.
+- LED settings from v0.7 backups are not restored on v0.8, because the new firmware stores them differently.
+
 ## How it works
 
 - The configurator pages come from the controller itself (`http://192.168.7.1`), so they always match its firmware.
@@ -40,3 +46,5 @@ The icon is an original design. To redraw it, run `python3 icon/make_icon.py`.
 go build -race -o /tmp/upd .
 python3 test/simulated_controller.py
 ```
+
+`test/real_configurator.py` checks restore and layouts against real configurator pages. You supply the pages and a backup file.

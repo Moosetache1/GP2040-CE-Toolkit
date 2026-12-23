@@ -155,9 +155,9 @@ type Backup struct {
 
 var unsafeRe = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
 
-func backupBoard(ctx context.Context, root string, b Board, step func(int)) (*Backup, error) {
-	parts := obj{}
-	bk := &Backup{Board: b.Config, Ver: b.Version, When: time.Now().Format("Jan 2, 2006 at 3:04 PM")}
+// readSettings collects every group of settings in the shape the controller's Backup page uses.
+func readSettings(ctx context.Context, step func(int)) (parts, pins obj, err error) {
+	parts = obj{}
 	modern := false // v0.8 and later renamed the LED section
 	for i, s := range sections {
 		raw, err := boardGet(ctx, s.path, 12*time.Second)
@@ -165,17 +165,17 @@ func backupBoard(ctx context.Context, root string, b Board, step func(int)) (*Ba
 		var m obj
 		if err != nil || json.Unmarshal(raw, &m) != nil || len(m) == 0 {
 			if ctx.Err() != nil {
-				return nil, ctx.Err()
+				return nil, nil, ctx.Err()
 			}
 			if s.need {
-				return nil, errors.New("could not read your " + s.key + " settings, so nothing was changed. Unplug the controller, plug it back in holding Start, and try again")
+				return nil, nil, errors.New("could not read your " + s.key + " settings, so nothing was changed. Unplug the controller, plug it back in holding Start, and try again")
 			}
 			continue
 		}
 		if s.key == "pins" {
-			bk.pins = obj{}
+			pins = obj{}
 			for k, v := range m {
-				bk.pins[k] = v
+				pins[k] = v
 			}
 		}
 		if s.key == "ledAnimations" {
@@ -203,6 +203,16 @@ func backupBoard(ctx context.Context, root string, b Board, step func(int)) (*Ba
 			a["turboLedColor"] = hexColor(a["turboLedColor"])
 		}
 	}
+	return parts, pins, nil
+}
+
+func backupBoard(ctx context.Context, root string, b Board, step func(int)) (*Backup, error) {
+	bk := &Backup{Board: b.Config, Ver: b.Version, When: time.Now().Format("Jan 2, 2006 at 3:04 PM")}
+	parts, pins, err := readSettings(ctx, step)
+	if err != nil {
+		return nil, err
+	}
+	bk.pins = pins
 	full, ferr := boardGet(ctx, "/api/getConfig", 20*time.Second)
 	step(100)
 	if ctx.Err() != nil {

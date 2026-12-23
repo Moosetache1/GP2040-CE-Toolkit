@@ -12,6 +12,7 @@
 h1{font-size:16px;margin:0;font-weight:700}h2{font-size:26px;line-height:1.25;margin:0 0 10px;font-weight:600;text-wrap:balance}p{margin:0 0 12px;max-width:66ch}.dim{color:var(--dim)}
 .btn{font:inherit;border-radius:6px;padding:8px 16px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}.btn:hover:enabled{border-color:var(--pink);color:var(--link)}.btn.go{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700}.btn.go:hover:enabled{background:#c90077;border-color:#c90077;color:#fff}.btn:disabled{opacity:.5;cursor:default}
 .lk{font:inherit;background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer}:is(button,select,summary,input):focus-visible{outline:3px solid color-mix(in srgb,var(--pink) 55%,transparent);outline-offset:2px}
+.list{list-style:none;padding:0;margin:16px 0 0;border-top:1px solid var(--line)}.list li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 20px;padding:12px 0;margin:0;border-bottom:1px solid var(--line)}.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.gap{margin-top:32px}p.gap{margin-top:16px}#ln{font:inherit;flex:1 1 240px;min-width:0;padding:8px 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}form.row{margin-top:0}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.note{border-radius:6px;padding:12px 16px;margin:0 0 16px;max-width:none;overflow-wrap:anywhere}.bad{background:var(--badbg);color:var(--bad)}.warn{background:var(--warnbg);color:var(--warn)}.good{background:var(--goodbg);color:var(--good)}
 dl{display:grid;grid-template-columns:auto 1fr;gap:6px 24px;margin:16px 0 0}dt{color:var(--dim)}dd{margin:0;overflow-wrap:anywhere}
 .bar{height:16px;background:var(--fill);border-radius:6px;overflow:hidden;margin-top:16px}.bar i{display:block;height:100%;background:var(--pink);transition:width .2s}@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
@@ -19,7 +20,7 @@ ol{padding-left:22px;margin:0}li{margin:6px 0}details{padding:12px 20px}summary{
 kbd{font:inherit;font-weight:600;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 7px;background:var(--head)}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 Menlo,Consolas,monospace;max-height:320px;overflow:auto;margin:12px 0 4px}select{font:inherit;padding:8px;border-radius:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);max-width:100%}label.c{display:flex;gap:8px;align-items:center}input[type=checkbox]{accent-color:var(--pink);width:16px;height:16px}
 </style>
-<nav id="bar"><img src="/_app/icon.svg" alt="" width="34" height="34"><b>GP2040-CE Desktop</b><button id="tc">Configurator</button><button id="tu">Firmware Updates<span id="new" hidden>New</span></button></nav>
+<nav id="bar"><img src="/_app/icon.svg" alt="" width="34" height="34"><b>GP2040-CE Desktop</b><button id="tc">Configurator</button><button id="ts">Backups &amp; Layouts</button><button id="tu">Firmware Updates<span id="new" hidden>New</span></button></nav>
 <div id="panel"><div id="in"><div id="err" class="note bad" role="alert" hidden></div>
 <section class="card"><div class="ch"><h1 id="ttl">Connect</h1><label class="c dim"><input type="checkbox" id="beta"> Include beta versions</label></div><div class="cb" id="main" tabindex="-1" aria-live="polite"></div></section>
 <details id="nd" class="card" hidden><summary id="nt"></summary><pre id="notes"></pre></details>
@@ -31,11 +32,22 @@ const e=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const act=async(d,x={})=>{const r=await(await fetch('/_app/act',{method:'POST',body:JSON.stringify({do:d,...x})})).json();if(r.error){$('err').textContent=r.error;$('err').hidden=false}};
 const btn=(d,t,go,off)=>`<button data-do="${d}" class="btn ${go?'go':''}" ${off?'disabled':''}>${t}</button>`;
 const how='<ol><li>Unplug the controller.</li><li>Hold <kbd>Start</kbd> and plug it back in.</li><li>Keep holding for two seconds, then let go.</li></ol>';
+const like=(a,b)=>{a=a.toLowerCase();b=b.toLowerCase();const h='haute42cosmox';return a==b||(a==h&&b.startsWith(h))||(b==h&&a.startsWith(h))};
+let ask='';
+function saved(s){const b=s.board,off=x=>!b||!like(x.board,b.boardConfig),why=x=>b&&off(x)?`<br><span class="dim">For ${e(x.board)}</span>`:'';
+ const note=s.notice?`<p class="note good">${e(s.notice)}</p>`:'';
+ const list=(xs,kind)=>`<ul class="list">${xs.map(x=>{const k=kind+x.id,q=ask==k;return `<li><div><strong>${e(x.name)}</strong><br><span class="dim">${kind=='b'?e(x.board)+', firmware '+e(x.version):'Saved '+e(x.when)}</span>${kind=='l'?why(x):''}</div><div class="acts">${q?`<span>${kind=='b'?'Replace the settings on your controller?':'Delete this layout?'}</span><button class="btn go" data-do="${kind=='b'?'restore':'layoutdelete'}" data-id="${e(x.id)}">${kind=='b'?'Yes, restore':'Yes, delete'}</button><button class="btn" data-ask="">No</button>`:kind=='b'?`<button class="btn" data-ask="${e(k)}" ${off(x)?'disabled':''}>Restore</button>`:`<button class="btn go" data-do="layoutuse" data-id="${e(x.id)}" ${off(x)?'disabled':''}>Use</button><button class="btn" data-ask="${e(k)}">Delete</button>`}</div></li>`}).join('')}</ul>`;
+ return `${note}${b?'':`<p class="note warn">Unplug your controller, hold Start, and plug it back in to use these.</p>`}
+ <h2>Button layouts</h2><p class="dim">Save the buttons you have now, then switch between layouts. A layout holds your button mapping and profiles.</p>
+ <form id="lf" class="row"><input id="ln" maxlength="40" placeholder="Name, such as Street Fighter" aria-label="Layout name" autocomplete="off" ${b?'':'disabled'}><button class="btn" ${b?'':'disabled'}>Save current buttons</button></form>${s.layouts?.length?list(s.layouts,'l'):'<p class="dim gap">No layouts yet.</p>'}
+ <h2 class="gap">Backups</h2><p class="dim">A backup holds all your settings. Restoring saves your current settings first, so you can always go back.</p><div class="row">${btn('backup','Back up now',0,!b)}${btn('folder','Open folder')}</div>${s.backups?.length?list(s.backups,'b'):'<p class="dim gap">No backups yet.</p>'}`}
 function view(s){const b=s.board,t=s.target;
+ if(s.phase=='restoring')return `<h2>${e(s.step)}</h2><p class="dim">Keep the controller plugged in and this window open.</p><div class="bar" role="progressbar" aria-valuenow="${s.percent}"><i style="width:${s.percent}%"></i></div>`;
  if(s.phase=='preparing'||s.phase=='flashing'){const wait=s.step.startsWith('Unplug');
-  return `<h2>${e(s.step)}</h2><p class="dim">${s.phase=='preparing'?'Nothing on your controller changes during this part.':wait?'I will carry on by myself once it appears.':'This takes under a minute.'}</p>${wait?'':`<div class="bar" role="progressbar" aria-valuenow="${s.percent}"><i style="width:${s.percent}%"></i></div>`}${s.step.startsWith('Writing')?'':`<div class="row">${btn('cancel','Stop')}</div>`}`}
+  return `<h2>${e(s.step)}</h2><p class="dim">${s.phase=='preparing'?(/^(Switching|Checking)/.test(s.step)?'This takes a few seconds.':'Nothing on your controller changes during this part.'):wait?'I will carry on by myself once it appears.':'This takes under a minute.'}</p>${wait?'':`<div class="bar" role="progressbar" aria-valuenow="${s.percent}"><i style="width:${s.percent}%"></i></div>`}${/^(Writing|Switching|Checking|Saving your)/.test(s.step)?'':`<div class="row">${btn('cancel','Stop')}</div>`}`}
  if(s.phase=='ready')return `<h2>Backed up and ready to update</h2>${s.warning?`<p class="note warn">${e(s.warning)}</p>`:''}${t&&t.big?'<p class="note warn">This is a big version jump. Read the release notes below before you continue.</p>':''}<p>Keep the controller plugged in. It restarts into flash mode by itself.</p><dl><dt>Going from</dt><dd>${e(s.backup.version)}</dd><dt>Going to</dt><dd>${e(t?t.tag:'')}</dd><dt>Backup</dt><dd>${e(s.backup.dir)}</dd></dl><div class="row">${btn('flash','Update now',1)}${btn('folder','Open backup')}${btn('cancel','Not now')}</div>`;
- if(s.phase=='done')return s.verified?`<h2>${s.verified.startsWith('Confirmed')?'Update confirmed':'Check your controller'}</h2><p>${e(s.verified)}</p><p class="dim">Unplug it and plug it back in normally to play.</p><p class="dim">If anything looks wrong, choose Restore from backup and load settings.gp2040 from your backup folder.</p><div class="row">${btn('reset','Finish',1)}<button class="btn" id="restore">Restore from backup</button>${btn('folder','Open backup')}</div>`:`<h2>Firmware written</h2><p>Your controller restarted and should already work. To confirm the version and check your buttons carried over:</p>${how}<div class="row">${btn('reset','Skip the check')}${btn('folder','Open backup')}</div>`;
+ if(s.phase=='done')return s.verified?`<h2>${s.verified.startsWith('Confirmed')?'Update confirmed':'Check your controller'}</h2><p>${e(s.verified)}</p><p class="dim">Unplug it and plug it back in normally to play.</p><p class="dim">If anything looks wrong, choose Restore from backup.</p><div class="row">${btn('reset','Finish',1)}<button class="btn" id="restore">Restore from backup</button>${btn('folder','Open backup')}</div>`:`<h2>Firmware written</h2><p>Your controller restarted and should already work. To confirm the version and check your buttons carried over:</p>${how}<div class="row">${btn('reset','Skip the check')}${btn('folder','Open backup')}</div>`;
+ if(tab=='saved')return saved(s);
  if(!b)return s.drive?`<h2>That's flash mode. I need settings mode first</h2><p>Your settings can't be read or backed up in flash mode. Do this instead:</p>${how}<p class="dim" style="margin-top:12px">When you update, I put it into flash mode for you.</p>`:`<h2>Plug in your controller</h2><p>Open your settings and check for firmware updates, all from here.</p>${how}<p class="dim" style="margin-top:14px">Looking for it now. This screen changes by itself when it appears.</p>`;
  const info=`<dl><dt>Controller</dt><dd>${e(b.boardConfigLabel||b.boardConfig)} (${e(b.boardConfig)})</dd><dt>Installed</dt><dd>${e(b.version)}</dd><dt>Newest</dt><dd>${t?e(t.tag)+(t.beta?' beta':'')+(t.date?', '+e(t.date):''):'Unknown'}</dd></dl>`;
  if(!t)return `<h2>Controller found</h2><p>${s.netError?e(s.netError)+'.':'Checking GitHub for firmware.'}</p>${info}<div class="row">${btn('check','Check again',1)}</div>`;
@@ -47,30 +59,43 @@ function view(s){const b=s.board,t=s.target;
 const frame=$('cfg');
 function theme(){let t='auto';try{t=localStorage.getItem('savedColorScheme')||'auto'}catch{}
  document.documentElement.dataset.theme=t=='auto'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):t}
-function show(t){tab=t;draw();if(t=='update')$('main').focus({preventScroll:true})}
+function show(t){tab=t;ask='';if(S.notice||S.error)act('notice');draw();if(t!='config')$('main').focus({preventScroll:true})}
 // Adds a Firmware Updates entry to the configurator's own menu, so both feel like one app.
 function join(){let d;try{d=frame.contentDocument}catch{return}
  const nav=d?.querySelector('.nav-menu');net=!!nav;
- if(nav){let a=d.getElementById('fw-updates');if(!a){a=d.createElement('a');a.id='fw-updates';a.className='nav-link';a.href='#';a.setAttribute('role','button');nav.append(a);a.onclick=v=>{v.preventDefault();show('update')}}
+ if(nav){if(!d.getElementById('fw-saved')){const c=d.createElement('a');c.id='fw-saved';c.className='nav-link';c.href='#';c.setAttribute('role','button');c.textContent='Backups & Layouts';nav.append(c);c.onclick=v=>{v.preventDefault();show('saved')}}
+  let a=d.getElementById('fw-updates');if(!a){a=d.createElement('a');a.id='fw-updates';a.className='nav-link';a.href='#';a.setAttribute('role','button');nav.append(a);a.onclick=v=>{v.preventDefault();show('update')}}
   const n=S.target?.relation=='newer',t='Firmware Updates';if(a.dataset.n!=String(n)){a.dataset.n=n;a.textContent=t;if(n){const b=d.createElement('span');b.className='badge text-bg-primary ms-1';b.textContent='New';a.append(b)}}}
  $('bar').hidden=!$('panel').hidden?false:net;theme()}
 frame.onload=()=>{let d;try{d=frame.contentDocument}catch{return}if(!d||d.URL=='about:blank')return;
  // The configurator's own download button would leave the app without a backup, so send it to the updater.
  d.addEventListener('click',v=>{const a=v.target.closest?.('a[href]');if(a&&/github\.com\/OpenStickCommunity\/GP2040-CE\/releases\/(download|tag)\//i.test(a.href)){v.preventDefault();v.stopPropagation();show('update')}},true);join()};
 setInterval(join,700);
-function draw(){const b=S.board,busy=['preparing','flashing','ready','done'].includes(S.phase);
+// Loads the chosen backup through the configurator's own Backup page, exactly as if you had picked the file there.
+let feeding=false;const nap=ms=>new Promise(r=>setTimeout(r,ms));
+async function feed(){try{
+  const text=await(await fetch('/_app/restore-file')).text();JSON.parse(text);
+  frame.src='about:blank';await nap(300);frame.src='/backup';
+  for(let i=0;;i++){if(i>240)throw 0;await nap(300);if(S.phase!='restoring')return;const w=frame.contentWindow,d=frame.contentDocument;if(!d||d.URL=='about:blank')continue;
+   const got=w.performance.getEntriesByType('resource').filter(x=>x.name.includes('/api/get')),box=d.querySelector('input[type=file][accept=".gp2040"]');
+   if(!box||!got.some(x=>x.name.includes('getAddonsOptions'))||w.performance.now()-Math.max(...got.map(x=>x.responseEnd))<1200)continue;
+   const dt=new w.DataTransfer();dt.items.add(new w.File([text],'settings.gp2040',{type:'application/json'}));box.files=dt.files;box.dispatchEvent(new w.Event('change',{bubbles:true}));return}
+ }catch{act('restorefail')}}
+function draw(){const b=S.board,busy=['preparing','flashing','ready','done','restoring'].includes(S.phase);
+ if(S.phase=='restoring'){if(!feeding){feeding=true;feed()}}else if(feeding){feeding=false;loaded=''}
  const id=b?b.boardConfig+b.version:'';
- if(id&&!busy&&loaded!=id){loaded=id;frame.src='/'}
+ if(id&&!busy&&!feeding&&loaded!=id){loaded=id;frame.src='/'}
  if(!b&&!busy&&loaded){loaded='';net=false;frame.src='about:blank'}
  const cfg=tab=='config'&&b&&!busy;
  frame.hidden=!cfg;$('panel').hidden=!!cfg;$('bar').hidden=!!cfg&&net;
- $('tc').setAttribute('aria-current',cfg?'page':'false');$('tu').setAttribute('aria-current',tab=='update'||busy?'page':'false');$('tc').disabled=busy;$('new').hidden=S.target?.relation!='newer'||!b;
- $('ttl').textContent=!b&&!busy?'Connect':'Firmware Updates';
- const h=view(S);if(h!=last){$('main').innerHTML=last=h}
+ $('tc').setAttribute('aria-current',cfg?'page':'false');$('ts').setAttribute('aria-current',tab=='saved'?'page':'false');$('tu').setAttribute('aria-current',tab=='update'||(busy&&tab!='saved')?'page':'false');$('ts').disabled=busy;$('tc').disabled=busy;$('new').hidden=S.target?.relation!='newer'||!b;
+ $('beta').parentNode.hidden=tab=='saved';$('ttl').textContent=tab=='saved'?'Backups & Layouts':!b&&!busy?'Connect':'Firmware Updates';
+ const h=view(S);if(h!=last){const n=$('ln'),v=n?.value,f=document.activeElement==n&&n;$('main').innerHTML=last=h;if(v&&$('ln')&&!S.notice){$('ln').value=v;if(f)$('ln').focus()}}
  $('beta').checked=S.beta;$('beta').disabled=!['idle','done'].includes(S.phase);$('err').hidden=!S.error;$('err').textContent=S.error;$('log').textContent=S.log?.join('\n')||'';
- const t=S.target;$('nd').hidden=!t||!t.notes;if(t){$('nt').textContent='Release notes for '+t.tag;if($('notes').textContent!=t.notes)$('notes').textContent=t.notes}theme()}
-document.onclick=async x=>{const d=x.target.dataset?.do;if(d)await act(d,{board:model});if(x.target.id=='tc')show('config');if(x.target.id=='tu')show('update');
- if(x.target.id=='restore'){await act('reset');loaded=S.board?S.board.boardConfig+S.board.version:'';frame.src='/backup';tab='config';draw()}};
+ const t=S.target;$('nd').hidden=!t||!t.notes||tab=='saved';if(t){$('nt').textContent='Release notes for '+t.tag;if($('notes').textContent!=t.notes)$('notes').textContent=t.notes}theme()}
+document.onclick=async x=>{const d=x.target.dataset?.do;if(d){ask='';await act(d,{board:model,id:x.target.dataset.id})}if(x.target.dataset?.ask!==undefined){ask=x.target.dataset.ask;draw()}if(x.target.id=='ts')show('saved');if(x.target.id=='tc')show('config');if(x.target.id=='tu')show('update');
+ if(x.target.id=='restore'){await act('reset');show('saved')}};
+document.onsubmit=async x=>{x.preventDefault();if(x.target.id=='lf'){const n=$('ln').value;await act('layoutsave',{name:n})}};
 document.onchange=x=>{if(x.target.id=='beta')act('beta',{on:x.target.checked});if(x.target.id=='model'){model=x.target.value;draw()}};
 const es=new EventSource('/_app/events');es.onmessage=m=>{S=JSON.parse(m.data);draw()};es.onerror=()=>{$('err').textContent='The app stopped. Close this window and open it again.';$('err').hidden=false;$('panel').hidden=false;frame.hidden=true;$('bar').hidden=false};
 </script></html>

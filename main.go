@@ -39,7 +39,7 @@ type Target struct {
 	Boards   []string `json:"boards"`
 }
 type State struct {
-	Phase    string   `json:"phase"` // idle preparing ready flashing done
+	Phase    string   `json:"phase"` // idle preparing ready flashing done restoring
 	Step     string   `json:"step"`
 	Percent  int      `json:"percent"`
 	Board    *Board   `json:"board"`
@@ -53,6 +53,8 @@ type State struct {
 	Notice   string   `json:"notice"`
 	Backup   *Backup  `json:"backup"`
 	Verified string   `json:"verified"`
+	Backups  []Saved  `json:"backups"`
+	Layouts  []Saved  `json:"layouts"`
 	Log      []string `json:"log"`
 }
 type App struct {
@@ -71,6 +73,9 @@ type App struct {
 	misses   int
 	inflight atomic.Int32 // configurator requests waiting on the controller
 	lastOK   atomic.Int64 // when the controller last answered one
+	sets     atomic.Int32 // settings groups written since a restore began
+	badSets  atomic.Int32
+	restore  string // folder of the backup being restored
 }
 
 func (a *App) set(f func(*State)) {
@@ -167,7 +172,7 @@ func (a *App) watch() {
 		s := a.snapshot()
 		// Page loads and button tests keep the controller busy, and prove it is there. Do not poll on top.
 		busy := a.inflight.Load() > 0 || time.Since(time.UnixMilli(a.lastOK.Load())) < 3*time.Second
-		if s.Phase != "preparing" && s.Phase != "flashing" && !(busy && s.Board != nil) {
+		if s.Phase != "preparing" && s.Phase != "flashing" && s.Phase != "restoring" && !(busy && s.Board != nil) {
 			b := findBoard(context.Background())
 			drive := ""
 			if d := flashDrives(); len(d) > 0 {
@@ -181,7 +186,7 @@ func (a *App) watch() {
 
 func (a *App) sight(b *Board, drive string) {
 	a.mu.Lock()
-	if a.s.Phase == "preparing" || a.s.Phase == "flashing" {
+	if a.s.Phase == "preparing" || a.s.Phase == "flashing" || a.s.Phase == "restoring" {
 		a.mu.Unlock()
 		return
 	}
@@ -285,6 +290,7 @@ func (a *App) backupOnly(ctx context.Context, b Board) {
 		return
 	}
 	a.log("Backup saved: %d groups of settings in %s", bk.Count, bk.Dir)
+	a.refresh()
 	a.set(func(s *State) { s.Phase, s.Step, s.Backup, s.Notice = "idle", "", bk, "Backup saved to "+bk.Dir })
 }
 
@@ -324,6 +330,7 @@ func (a *App) prepare(ctx context.Context, b Board, r Release, as Asset, chosen 
 			}
 		}
 	}
+	a.refresh()
 	if ctx.Err() != nil {
 		a.fail(context.Canceled)
 		return
@@ -521,6 +528,10 @@ func (a *App) act(name string, q obj) string {
 			p = b.Dir
 		}
 		openFolder(p)
+	case "notice":
+		a.set(func(s *State) { s.Notice, s.Error = "", "" })
+	case "restore", "restorefail", "layoutsave", "layoutuse", "layoutdelete":
+		return a.actSaved(name, str)
 	default:
 		return "Unknown action."
 	}
@@ -542,12 +553,21 @@ func (a *App) configurator() http.HandlerFunc {
 		Transport: &http.Transport{Proxy: nil, DisableKeepAlives: true, MaxConnsPerHost: 4, DisableCompression: true, DialContext: (&net.Dialer{Timeout: 5 * time.Second}).DialContext},
 		ModifyResponse: func(r *http.Response) error {
 			a.lastOK.Store(time.Now().UnixMilli())
+			if r.Request.Method == "POST" && strings.HasPrefix(r.Request.URL.Path, "/api/set") {
+				a.sets.Add(1)
+				if r.StatusCode != 200 {
+					a.badSets.Add(1)
+				}
+			}
 			if !strings.HasPrefix(r.Request.URL.Path, "/assets/") { // never show last version's pages after an update
 				r.Header.Set("Cache-Control", "no-store")
 			}
 			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			if r.Method == "POST" {
+				a.badSets.Add(1)
+			}
 			http.Error(w, "The controller did not answer.", http.StatusBadGateway)
 		},
 	}
@@ -617,6 +637,17 @@ func main() {
 		n, _ := q["do"].(string)
 		json.NewEncoder(w).Encode(obj{"error": a.act(n, q)})
 	}))
+	mux.HandleFunc("GET /_app/restore-file", guard(func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		dir, on := a.restore, a.s.Phase == "restoring"
+		a.mu.Unlock()
+		if !on {
+			http.Error(w, "no restore running", 404)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		http.ServeFile(w, r, filepath.Join(dir, "settings.gp2040"))
+	}))
 	mux.HandleFunc("GET /_app/events", guard(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")
 		c := make(chan struct{}, 1)
@@ -641,6 +672,7 @@ func main() {
 		}
 	}))
 	go http.Serve(ln, mux)
+	a.refresh()
 	go a.checkReleases()
 	go a.watch()
 	if err := openWindow("http://" + host + "/_app/?k=" + key); err != nil {
@@ -650,7 +682,7 @@ func main() {
 	for { // close down a while after the window does, but never mid-job
 		time.Sleep(2 * time.Second)
 		a.mu.Lock()
-		quit := len(a.subs) == 0 && time.Since(a.lastSub) > 45*time.Second && a.s.Phase != "flashing" && a.s.Phase != "preparing"
+		quit := len(a.subs) == 0 && time.Since(a.lastSub) > 45*time.Second && a.s.Phase != "flashing" && a.s.Phase != "preparing" && a.s.Phase != "restoring"
 		a.mu.Unlock()
 		if quit {
 			return
