@@ -30,6 +30,8 @@ Install [Go](https://go.dev/dl/), then run:
 go build -trimpath -ldflags "-H windowsgui -s -w" -o "GP2040-CE Desktop.exe" .
 ```
 
+The icon is an original design. To redraw it, run `python3 icon/make_icon.py`.
+
 ## Test
 
 `test/simulated_controller.py` runs the app against a simulated controller on Linux. It needs Python with Playwright, and a test build of the app:

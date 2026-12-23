@@ -1,10 +1,10 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>GP2040-CE Desktop</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>GP2040-CE Desktop</title><link rel="icon" type="image/svg+xml" href="/_app/icon.svg">
 <style>
 :root{--pink:#ec008c;--link:#c70076;--bg:#fff;--bar:#fff;--card:#fff;--head:#f7f7f8;--ink:#212529;--dim:#5c636a;--line:#dcdfe2;--fill:#e9ecef;--good:#0f5132;--goodbg:#d1e7dd;--bad:#842029;--badbg:#f8d7da;--warn:#664d03;--warnbg:#fff3cd;color-scheme:light}
 [data-theme=dark]{--link:#ff6abf;--bg:#1b1b1d;--bar:#242526;--card:#212224;--head:#2a2b2e;--ink:#e3e3e3;--dim:#a9adb2;--line:#414449;--fill:#3a3d41;--good:#a3dcbd;--goodbg:#16301f;--bad:#f1aeb5;--badbg:#3a191d;--warn:#ffda6a;--warnbg:#332a0c;color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}html,body{height:100%}body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif}
 #bar{display:flex;align-items:center;gap:4px;height:58px;padding:0 12px;background:var(--bar);box-shadow:0 1px 2px #0000001a;flex:none;position:relative}
-#bar b{color:var(--link);font-size:20px;font-weight:800;font-style:italic;letter-spacing:.01em;margin-right:14px;white-space:nowrap}
+#bar img{margin-right:6px}#bar b{color:var(--link);font-size:20px;font-weight:800;font-style:italic;letter-spacing:.01em;margin-right:14px;white-space:nowrap}
 #bar button{font:inherit;color:var(--ink);background:none;border:0;border-bottom:3px solid transparent;height:58px;padding:3px 12px 0;cursor:pointer}#bar button:hover:enabled{color:var(--link)}#bar button[aria-current=page]{color:var(--link);border-color:var(--pink)}#bar button:disabled{opacity:.5;cursor:default}
 #new{background:var(--pink);color:#fff;border-radius:6px;font-size:12px;font-weight:700;padding:2px 7px;margin-left:6px;pointer-events:none}
 #cfg{flex:1;border:0;width:100%;background:var(--bg)}#panel{flex:1;overflow:auto}#in{max-width:860px;margin:0 auto;padding:28px 20px 48px}
@@ -19,7 +19,7 @@ ol{padding-left:22px;margin:0}li{margin:6px 0}details{padding:12px 20px}summary{
 kbd{font:inherit;font-weight:600;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 7px;background:var(--head)}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 Menlo,Consolas,monospace;max-height:320px;overflow:auto;margin:12px 0 4px}select{font:inherit;padding:8px;border-radius:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);max-width:100%}label.c{display:flex;gap:8px;align-items:center}input[type=checkbox]{accent-color:var(--pink);width:16px;height:16px}
 </style>
-<nav id="bar"><b>GP2040-CE Desktop</b><button id="tc">Configurator</button><button id="tu">Firmware Updates<span id="new" hidden>New</span></button></nav>
+<nav id="bar"><img src="/_app/icon.svg" alt="" width="34" height="34"><b>GP2040-CE Desktop</b><button id="tc">Configurator</button><button id="tu">Firmware Updates<span id="new" hidden>New</span></button></nav>
 <div id="panel"><div id="in"><div id="err" class="note bad" role="alert" hidden></div>
 <section class="card"><div class="ch"><h1 id="ttl">Connect</h1><label class="c dim"><input type="checkbox" id="beta"> Include beta versions</label></div><div class="cb" id="main" tabindex="-1" aria-live="polite"></div></section>
 <details id="nd" class="card" hidden><summary id="nt"></summary><pre id="notes"></pre></details>

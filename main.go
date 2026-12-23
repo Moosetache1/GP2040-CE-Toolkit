@@ -24,6 +24,9 @@ import (
 //go:embed ui.html
 var page string
 
+//go:embed icon/icon.svg
+var iconSVG []byte
+
 type Target struct {
 	Tag      string   `json:"tag"`
 	Date     string   `json:"date"`
@@ -604,6 +607,10 @@ func main() {
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		fmt.Fprint(w, page)
 	}))
+	mux.HandleFunc("GET /_app/icon.svg", func(w http.ResponseWriter, r *http.Request) { // no key: browsers fetch icons without cookies
+		w.Header().Set("Content-Type", "image/svg+xml")
+		w.Write(iconSVG)
+	})
 	mux.HandleFunc("POST /_app/act", guard(func(w http.ResponseWriter, r *http.Request) {
 		var q obj
 		json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&q)
