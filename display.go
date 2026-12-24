@@ -126,6 +126,34 @@ var gpioActionNames = map[int]string{
 	41: "A3", 42: "A4",
 }
 
+// assignedPins returns the GPIO pins that already do something (a button, direction, or
+// similar) according to the pin mapping, named where a name is known. Shared by the
+// screen-layout and LED-color editors, which both let you target a pin by name.
+func assignedPins(ctx context.Context) []PinInfo {
+	var pins []PinInfo
+	pm, err := getObj(ctx, "/api/getPinMappings")
+	if err != nil {
+		return pins
+	}
+	for i := 0; i < 30; i++ {
+		v, ok := pm[fmt.Sprintf("pin%02d", i)]
+		if !ok {
+			continue
+		}
+		m, _ := v.(obj)
+		act, _ := m["action"].(float64)
+		if act == 0 || act == -5 || act == -10 { // addon-owned, reserved, or unset
+			continue
+		}
+		name := gpioActionNames[int(act)]
+		if name == "" {
+			name = "assigned"
+		}
+		pins = append(pins, PinInfo{Pin: i, Action: name})
+	}
+	return pins
+}
+
 // loadDisplay reads the controller's current, already-computed OLED picture (whichever
 // layout is active, named or custom) so the editor always starts from what the screen
 // really shows right now, plus the list of GPIO pins already doing something, so a
@@ -144,25 +172,7 @@ func loadDisplay(ctx context.Context) (*DisplayData, error) {
 		return nil, err
 	}
 	_, supported := opts["customLayoutA"]
-	var pins []PinInfo
-	if pm, err := getObj(ctx, "/api/getPinMappings"); err == nil {
-		for i := 0; i < 30; i++ {
-			v, ok := pm[fmt.Sprintf("pin%02d", i)]
-			if !ok {
-				continue
-			}
-			m, _ := v.(obj)
-			act, _ := m["action"].(float64)
-			if act == 0 || act == -5 || act == -10 { // addon-owned, reserved, or unset
-				continue
-			}
-			name := gpioActionNames[int(act)]
-			if name == "" {
-				name = "assigned"
-			}
-			pins = append(pins, PinInfo{Pin: i, Action: name})
-		}
-	}
+	pins := assignedPins(ctx)
 	return &DisplayData{
 		Supported: supported,
 		ElementsA: sortedElems(lr.DisplayLayouts.ButtonLayout, "A"),

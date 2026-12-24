@@ -11,6 +11,20 @@ class Sim:
         s.dispA={'0':{'elementType':2,'parameters':{'x1':20,'y1':32,'x2':5,'y2':5,'stroke':1,'fill':1,'value':1,'shape':0,'angleStart':0,'angleEnd':0,'closed':0}}}
         s.dispB={'0':{'elementType':2,'parameters':{'x1':108,'y1':32,'x2':5,'y2':5,'stroke':1,'fill':1,'value':2,'shape':0,'angleStart':0,'angleEnd':0,'closed':0}}}
         s.dispSaved=None
+        # LED animation options: 4 profiles, each with a 30-entry (per GPIO pin) static color
+        # array for not-pressed and pressed, as /api/getAnimationProtoOptions would report.
+        # dataPin<0 means no addressable LED strip is configured at all.
+        s.ledDataPin=o.get('ledPin',-1)
+        s.anim={'brightness':5,'baseProfileIndex':0,'idletimeout':5,'customColors':[0,16711680],
+                'profiles':[{'bEnabled':1 if i==0 else 0,'notPressedStaticColors':[0]*30,'pressedStaticColors':[255]*30,
+                             'nonButtonStaticColors':[0]*6,'extNotPressedStaticColors':[0]*4,'extPressedStaticColors':[0]*4,
+                             'baseNonPressedEffect':0,'basePressedEffect':0,'baseCaseEffect':0,
+                             'buttonPressFadeOutTimeInMs':0,'buttonPressHoldTimeInMs':0,
+                             'nonPressedSpecialColor':0,'pressedSpecialColor':0,'caseSpecialColor':0,
+                             'bUseCaseLightsInPressedAnimations':0,'bNonPressedSpecialColorIsRainbow':0,
+                             'bPressedSpecialColorIsRainbow':0,'bCaseSpecialColorIsRainbow':0,
+                             'nonPressedContextParam':0,'pressedContextParam':0,'caseContextParam':0,
+                             'baseCycleTime':5,'basePressedCycleTime':5,'baseCaseCycleTime':5} for i in range(4)]}
         s.new=o.get('fw',uf2(seed=3)); s.oldfw=uf2(seed=5); me=s
         class H(http.server.BaseHTTPRequestHandler):
             def log_message(*a):pass
@@ -20,6 +34,7 @@ class Sim:
                 b=json.loads(h.rfile.read(int(h.headers['Content-Length'])))
                 if h.path=='/api/setPinMappings': me.pins.update(b); return h.out(b'{"ok":"saved"}')
                 if h.path=='/api/setDisplayOptions': me.dispSaved=b; return h.out(b'{"success":true}')
+                if h.path=='/api/setAnimationProtoOptions': me.anim=b['AnimationOptions']; return h.out(b'{"success":true}')
                 if h.path=='/api/reboot' and me.mode=='web': h.out(b'{"success":true}'); assert b=={'bootMode':2}; me.noreboot or threading.Timer(.6,me.boot).start(); me.setmode('off')
             def do_GET(h):
                 p=h.path
@@ -37,7 +52,10 @@ class Sim:
                     return h.out(b'<!doctype html><style>body{margin:0;font-family:sans-serif}nav{height:58px;display:flex;align-items:center;gap:20px;padding:0 12px;box-shadow:0 1px 2px #0002}a{color:#333;text-decoration:none}</style><nav class="navbar"><b>STAND-IN CONFIGURATOR</b><div class="nav-menu"><a class="nav-link" href="/settings">Settings</a> </div></nav><h1 id="ver" style="padding:20px">...</h1><a id="get" target="_blank" href="https://github.com/OpenStickCommunity/GP2040-CE/releases/download/v0.8.0/x.uf2">Get Update</a><button id="save" onclick="fetch(`/api/setPinMappings`,{method:`POST`,body:JSON.stringify({pin02:{action:9}})}).then(r=>r.json()).then(j=>{save.textContent=j.ok})">Save</button><script src="/assets/index-abc.js"></script>')
                 dispOpts={'splashDuration':3000,'displaySaverTimeout':120000}
                 if me.ver>='v0.8.0': dispOpts['customLayoutA']='';dispOpts['customLayoutB']=''
-                r={'/api/getFirmwareVersion':{'version':me.ver,'boardConfig':me.board,'boardConfigLabel':'Test '+me.board},'/api/getGamepadOptions':{'dpadMode':0,'inputMode':1},'/api/getPinMappings':me.pins,'/api/getProfileOptions':{'alternativePinMappings':[{'pin02':1}]},'/api/getDisplayOptions':dispOpts,'/api/getButtonLayouts':{'displayLayouts':{'buttonLayoutId':0,'buttonLayout':me.dispA,'buttonLayoutRightId':0,'buttonLayoutRight':me.dispB}},'/api/getKeyMappings':{'Up':82},'/api/getLedOptions':{'pledColor':255},'/api/getCustomTheme':{'enabled':True,'Up':{'u':255,'d':65280}},'/api/getAddonsOptions':{'turboLedColor':1,'keyboardHostMap':{'Up':5}},'/api/getConfig':{'boardVersion':me.ver}}.get(p)
+                r={'/api/getFirmwareVersion':{'version':me.ver,'boardConfig':me.board,'boardConfigLabel':'Test '+me.board},'/api/getGamepadOptions':{'dpadMode':0,'inputMode':1},'/api/getPinMappings':me.pins,'/api/getProfileOptions':{'alternativePinMappings':[{'pin02':1}]},'/api/getDisplayOptions':dispOpts,'/api/getButtonLayouts':{'displayLayouts':{'buttonLayoutId':0,'buttonLayout':me.dispA,'buttonLayoutRightId':0,'buttonLayoutRight':me.dispB}},'/api/getKeyMappings':{'Up':82},'/api/getLedOptions':{'pledColor':255,'dataPin':me.ledDataPin},'/api/getCustomTheme':{'enabled':True,'Up':{'u':255,'d':65280}},'/api/getAddonsOptions':{'turboLedColor':1,'keyboardHostMap':{'Up':5}},'/api/getConfig':{'boardVersion':me.ver}}.get(p)
+                # getAnimationProtoOptions ("modern" LED config) only exists on v0.8.0+, same
+                # firmware-version gating as the OLED custom layout keys above.
+                if r is None and p=='/api/getAnimationProtoOptions' and me.ver>='v0.8.0': r={'AnimationOptions':me.anim}
                 if r is None or p in me.o.get('broken',[]): return h.out(b'<html>',404)
                 h.out(json.dumps(r).encode())
         s.noreboot=o.get('noreboot',False)
@@ -105,6 +123,22 @@ with sync_playwright() as pw:
     decA=base64.b64decode(s.dispSaved['customLayoutA']); decB=base64.b64decode(s.dispSaved['customLayoutB'])
     assert len(decA)%12==0 and len(decA)//12==2 and len(decB)//12==1, (len(decA),len(decB))
     pg.screenshot(path=shots+'/disp2.png'); assert not s.js,s.js; s.end(); print('display editor ok')
+    # 6 LED color editor: no data pin configured means nothing to color; with one, colors
+    # can be set per button and saved, and switching profiles shows that profile's own colors
+    s,pg=start(); s.mode='web'; H2(pg,'An update'); pg.locator('#tl').click(); pg.locator('#main',has_text="doesn't have addressable RGB").wait_for(timeout=10000); pg.screenshot(path=shots+'/led1.png'); s.end(); print('led unsupported ok')
+    s,pg=start(ver='v0.8.0',ledPin=10); s.mode='web'; H2(pg,'up to date'); pg.locator('#tl').click(); pg.locator('#ledStage .ledrow').first.wait_for(timeout=10000)
+    rows=pg.locator('#ledStage .ledrow'); assert rows.count()==29, rows.count()
+    first=rows.first; np=first.locator('input[data-k=np]'); pr=first.locator('input[data-k=p]')
+    np.evaluate("el=>{el.value='#ff00aa';el.dispatchEvent(new Event('change',{bubbles:true}))}")
+    pr.evaluate("el=>{el.value='#00ff00';el.dispatchEvent(new Event('change',{bubbles:true}))}")
+    click(pg,'Save to controller'); pg.locator('.note.good').wait_for(timeout=10000)
+    assert s.anim['profiles'][0]['notPressedStaticColors'][1]==0xff00aa, s.anim['profiles'][0]['notPressedStaticColors'][1]
+    assert s.anim['profiles'][0]['pressedStaticColors'][1]==0x00ff00
+    # profile 1 was untouched and keeps its own (different) colors
+    assert s.anim['profiles'][1]['notPressedStaticColors'][1]==0
+    pg.select_option('#ledProfile','1'); pg.locator('#ledStage .ledrow').first.wait_for(timeout=10000)
+    assert '#000000' in rows.first.locator('input[data-k=np]').input_value()
+    pg.screenshot(path=shots+'/led2.png'); assert not s.js,s.js; s.end(); print('led editor ok')
     s,pg=start();
     import urllib.request,urllib.error
     try: urllib.request.urlopen(s.url.split('_app')[0]+'api/getConfig'); print('OPEN!')
