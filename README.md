@@ -47,6 +47,7 @@ Grab [`GP2040-CE Toolkit.exe`](dist/GP2040-CE%20Toolkit.exe) from the `dist` fol
 The app reads which board model your controller reports and matches it to the right release file by itself. If a release renames or splits a model (as v0.8.0 did for Haute42COSMOX) and the exact name is missing, it asks once which model you have, then remembers that choice for next time, so you're never asked again for the same controller.
 
 <img src="screenshots/firmware-updates.png" width="420" alt="Firmware Updates tab, showing the controller is up to date">
+<img src="screenshots/firmware-update-progress.png" width="420" alt="Firmware Updates tab, mid-update, showing the backup-your-settings progress bar">
 
 ## Backups & Layouts
 
