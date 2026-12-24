@@ -8,6 +8,10 @@ This is an unofficial companion app. It is not made or endorsed by the GP2040-CE
 
 The code, tests and this guide were written by Claude, Anthropic's AI model. Musa ([@Moosetache1](https://github.com/Moosetache1)) came up with the app, directed the work, and tried it on his own controller. Read the code before you rely on it, and keep a backup of your settings.
 
+## Download
+
+Grab [`GP2040-CE Desktop.exe`](dist/GP2040-CE%20Desktop.exe) from the `dist` folder above — that's the only file you need. No Python, no build step. (This repo is currently private, so only you can open that link until you make it public.)
+
 ## Use it
 
 1. Open `GP2040-CE Desktop.exe`. Windows may warn about an unknown publisher because the app is not signed.
@@ -41,6 +45,8 @@ go build -trimpath -ldflags "-H windowsgui -s -w" -o "GP2040-CE Desktop.exe" .
 ```
 
 The icon is an original design. To redraw it, run `python3 icon/make_icon.py`.
+
+After building, copy the result over `dist/GP2040-CE Desktop.exe` so the download link above stays current.
 
 ## Test
 
