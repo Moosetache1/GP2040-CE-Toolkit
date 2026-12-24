@@ -40,11 +40,13 @@ type Target struct {
 	Boards   []string `json:"boards"`
 }
 type VersionOption struct {
-	Tag   string `json:"tag"`
-	Date  string `json:"date"`
-	Beta  bool   `json:"beta"`
-	Older bool   `json:"older"` // older than what's installed now
-	Big   bool   `json:"big"`   // crosses a major/minor version boundary from what's installed
+	Tag    string   `json:"tag"`
+	Date   string   `json:"date"`
+	Beta   bool     `json:"beta"`
+	Older  bool     `json:"older"` // older than what's installed now
+	Big    bool     `json:"big"`   // crosses a major/minor version boundary from what's installed
+	Board  string   `json:"board"` // matching build for this board, empty when there is none
+	Boards []string `json:"boards"`
 }
 type State struct {
 	Phase       string          `json:"phase"` // idle preparing ready flashing done restoring
@@ -183,13 +185,20 @@ func (a *App) otherVersions() []VersionOption {
 		if r.Draft || !v.ok || len(r.boards()) == 0 || (r.isBeta() && !a.s.Beta) {
 			continue
 		}
-		o := VersionOption{Tag: r.Tag, Beta: r.isBeta()}
+		o := VersionOption{Tag: r.Tag, Beta: r.isBeta(), Boards: r.boards()}
 		if p, err := time.Parse(time.RFC3339, r.Published); err == nil {
 			o.Date = p.Format("Jan 2, 2006")
 		}
 		if cur.ok {
 			o.Older = v.cmp(cur) < 0
 			o.Big = v.n[0] != cur.n[0] || v.n[1] != cur.n[1]
+		}
+		if a.s.Known != nil {
+			if as := r.assetFor(a.s.Known.Config); as != nil {
+				o.Board = a.s.Known.Config
+			} else if chosen := a.models[a.s.Known.Config]; chosen != "" && r.assetFor(chosen) != nil {
+				o.Board = chosen
+			}
 		}
 		out = append(out, o)
 	}
