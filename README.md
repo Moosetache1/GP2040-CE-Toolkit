@@ -10,7 +10,7 @@ The code, tests and this guide were written by Claude, Anthropic's AI model. Mus
 
 ## Download
 
-Grab [`GP2040-CE Toolkit.exe`](dist/GP2040-CE%20Toolkit.exe) from the `dist` folder above, or from the [releases page](https://github.com/Moosetache1/gp2040ce-desktop/releases) — that's the only file you need. No Python, no build step.
+Grab [`GP2040-CE Toolkit.exe`](dist/GP2040-CE%20Toolkit.exe) from the `dist` folder above, or from the [releases page](https://github.com/Moosetache1/GP2040-CE-Toolkit/releases) — that's the only file you need. No Python, no build step.
 
 ## Use it
 
