@@ -27,7 +27,7 @@ Before every update, your current settings are backed up to `Documents\GP2040-CE
 
 ## Download
 
-Grab [`GP2040-CE Toolkit.exe`](dist/GP2040-CE%20Toolkit.exe) from the `dist` folder above, or from the [releases page](https://github.com/Moosetache1/GP2040-CE-Toolkit/releases). Download the exe and run it — that's the only file you need.
+Grab `GP2040-CE Toolkit.exe` from the [releases page](https://github.com/Moosetache1/GP2040-CE-Toolkit/releases). Download the exe and run it — that's the only file you need.
 
 (The repo's language stats show some Python — that's just the test simulator and the icon-drawing script. The app itself is plain Go, and running it needs nothing installed.)
 
@@ -66,8 +66,6 @@ go build -trimpath -ldflags "-H windowsgui -s -w" -o "GP2040-CE Toolkit.exe" .
 ```
 
 The icon is an original design. To redraw it, run `python3 icon/make_icon.py`.
-
-After building, copy the result over `dist/GP2040-CE Toolkit.exe` so the download link above stays current.
 
 ## Test
 
