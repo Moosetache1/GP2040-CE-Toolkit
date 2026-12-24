@@ -4,6 +4,11 @@ A Windows app that puts the GP2040-CE web configurator, a backup-first firmware 
 
 This is an unofficial companion app. It is not made or endorsed by the GP2040-CE project.
 
+<p align="center">
+  <img src="screenshots/screen-layout.png" width="420" alt="Screen Layout editor, dragging OLED buttons into place">
+  <img src="screenshots/backups-and-layouts.png" width="420" alt="Backups and Layouts tab, listing saved backups with one-click restore">
+</p>
+
 ## Made with AI
 
 The code, tests and this guide were written by Claude, Anthropic's AI model. Musa ([@Moosetache1](https://github.com/Moosetache1)) came up with the app, directed the work, and tried it on his own controller. Read the code before you rely on it, and keep a backup of your settings.
