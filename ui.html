@@ -21,10 +21,8 @@ kbd{font:inherit;font-weight:600;border:1px solid var(--line);border-bottom-widt
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 Menlo,Consolas,monospace;max-height:320px;overflow:auto;margin:12px 0 4px}select{font:inherit;padding:8px;border-radius:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);max-width:100%}label.c{display:flex;gap:8px;align-items:center}input[type=checkbox]{accent-color:var(--pink);width:16px;height:16px}
 .dispshape{cursor:grab;fill:#0a0a0a;stroke:#9a9a9a;stroke-width:.6}.dispshape.sel{stroke:var(--pink);stroke-width:1}.dispshape:active{cursor:grabbing}.disphandle{fill:var(--pink);cursor:nwse-resize}.dispfixed{fill:none;stroke:#555;stroke-width:.5;stroke-dasharray:1,1}.displbl{fill:#ddd;font-size:4px;pointer-events:none;font-family:inherit}
 #dispProps{min-width:220px;flex:1 1 220px}
-.ledrow{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:8px 0;border-bottom:1px solid var(--line)}
-input[type=color]{width:38px;height:30px;padding:0;border:1px solid var(--line);border-radius:4px;background:none;cursor:pointer;vertical-align:middle;margin-left:6px}
 </style>
-<nav id="bar"><img src="/_app/icon.svg" alt="" width="34" height="34"><b>GP2040-CE Toolkit</b><button id="tc">Configurator</button><button id="ts">Backups &amp; Layouts</button><button id="td">Screen Layout</button><button id="tl">LED Colors</button><button id="tu">Firmware Updates<span id="new" hidden>New</span></button></nav>
+<nav id="bar"><img src="/_app/icon.svg" alt="" width="34" height="34"><b>GP2040-CE Toolkit</b><button id="tc">Configurator</button><button id="ts">Backups &amp; Layouts</button><button id="td">Screen Layout</button><button id="tu">Firmware Updates<span id="new" hidden>New</span></button></nav>
 <div id="panel"><div id="in"><div id="err" class="note bad" role="alert" hidden></div>
 <section class="card"><div class="ch"><h1 id="ttl">Connect</h1><label class="c dim"><input type="checkbox" id="beta"> Include beta versions</label></div><div class="cb" id="main" tabindex="-1" aria-live="polite"></div></section>
 <details id="nd" class="card" hidden><summary id="nt"></summary><pre id="notes"></pre></details>
@@ -53,7 +51,6 @@ function view(s){const b=s.board,t=s.target;
  if(s.phase=='done')return s.verified?`<h2>${s.verified.startsWith('Confirmed')?'Update confirmed':'Check your controller'}</h2><p>${e(s.verified)}</p><p class="dim">Unplug it and plug it back in normally to play.</p><p class="dim">If anything looks wrong, choose Restore from backup.</p><div class="row">${btn('reset','Finish',1)}<button class="btn" id="restore">Restore from backup</button>${btn('folder','Open backup')}</div>`:`<h2>Firmware written</h2><p>Your controller restarted and should already work. To confirm the version and check your buttons carried over:</p>${how}<div class="row">${btn('reset','Skip the check')}${btn('folder','Open backup')}</div>`;
  if(tab=='saved')return saved(s);
  if(tab=='display'){if(!b)return `<h2>Plug in your controller</h2><p>Connect it to edit the OLED screen layout.</p>${how}`;return dispShell()}
- if(tab=='led'){if(!b)return `<h2>Plug in your controller</h2><p>Connect it to edit your LED colors.</p>${how}`;return ledShell()}
  if(!b)return s.drive?`<h2>That's flash mode. I need settings mode first</h2><p>Your settings can't be read or backed up in flash mode. Do this instead:</p>${how}<p class="dim" style="margin-top:12px">When you update, I put it into flash mode for you.</p>`:`<h2>Plug in your controller</h2><p>Open your settings and check for firmware updates, all from here.</p>${how}<p class="dim" style="margin-top:14px">Looking for it now. This screen changes by itself when it appears.</p>`;
  const info=`<dl><dt>Controller</dt><dd>${e(b.boardConfigLabel||b.boardConfig)} (${e(b.boardConfig)})</dd><dt>Installed</dt><dd>${e(b.version)}</dd><dt>Newest</dt><dd>${t?e(t.tag)+(t.beta?' beta':'')+(t.date?', '+e(t.date):''):'Unknown'}</dd></dl>`;
  if(!t)return `<h2>Controller found</h2><p>${s.netError?e(s.netError)+'.':'Checking GitHub for firmware.'}</p>${info}<div class="row">${btn('check','Check again',1)}</div>`;
@@ -94,12 +91,12 @@ function draw(){const b=S.board,busy=['preparing','flashing','ready','done','res
  if(!b&&!busy&&loaded){loaded='';net=false;frame.src='about:blank'}
  const cfg=tab=='config'&&b&&!busy;
  frame.hidden=!cfg;$('panel').hidden=!!cfg;$('bar').hidden=!!cfg&&net;
- $('tc').setAttribute('aria-current',cfg?'page':'false');$('ts').setAttribute('aria-current',tab=='saved'?'page':'false');$('td').setAttribute('aria-current',tab=='display'?'page':'false');$('tl').setAttribute('aria-current',tab=='led'?'page':'false');$('tu').setAttribute('aria-current',tab=='update'||(busy&&tab!='saved'&&tab!='display'&&tab!='led')?'page':'false');$('ts').disabled=busy;$('tc').disabled=busy;$('td').disabled=busy;$('tl').disabled=busy;$('new').hidden=S.target?.relation!='newer'||!b;
- $('beta').parentNode.hidden=tab=='saved'||tab=='display'||tab=='led';$('ttl').textContent=tab=='saved'?'Backups & Layouts':tab=='display'?'Screen Layout':tab=='led'?'LED Colors':!b&&!busy?'Connect':'Firmware Updates';
+ $('tc').setAttribute('aria-current',cfg?'page':'false');$('ts').setAttribute('aria-current',tab=='saved'?'page':'false');$('td').setAttribute('aria-current',tab=='display'?'page':'false');$('tu').setAttribute('aria-current',tab=='update'||(busy&&tab!='saved'&&tab!='display')?'page':'false');$('ts').disabled=busy;$('tc').disabled=busy;$('td').disabled=busy;$('new').hidden=S.target?.relation!='newer'||!b;
+ $('beta').parentNode.hidden=tab=='saved'||tab=='display';$('ttl').textContent=tab=='saved'?'Backups & Layouts':tab=='display'?'Screen Layout':!b&&!busy?'Connect':'Firmware Updates';
  const h=view(S);if(h!=last){const n=$('ln'),v=n?.value,f=document.activeElement==n&&n;$('main').innerHTML=last=h;if(v&&$('ln')&&!S.notice){$('ln').value=v;if(f)$('ln').focus()}}
  $('beta').checked=S.beta;$('beta').disabled=!['idle','done'].includes(S.phase);$('err').hidden=!S.error;$('err').textContent=S.error;$('log').textContent=S.log?.join('\n')||'';
- const t=S.target;$('nd').hidden=!t||!t.notes||tab=='saved'||tab=='display'||tab=='led';if(t){$('nt').textContent='Release notes for '+t.tag;if($('notes').textContent!=t.notes)$('notes').textContent=t.notes}theme();dispSync();ledSync()}
-document.onclick=async x=>{const d=x.target.dataset?.do;if(d){ask='';await act(d,{board:model,id:x.target.dataset.id})}if(x.target.dataset?.ask!==undefined){ask=x.target.dataset.ask;draw()}if(x.target.id=='ts')show('saved');if(x.target.id=='tc')show('config');if(x.target.id=='tu')show('update');if(x.target.id=='td')show('display');if(x.target.id=='tl')show('led');
+ const t=S.target;$('nd').hidden=!t||!t.notes||tab=='saved'||tab=='display';if(t){$('nt').textContent='Release notes for '+t.tag;if($('notes').textContent!=t.notes)$('notes').textContent=t.notes}theme();dispSync()}
+document.onclick=async x=>{const d=x.target.dataset?.do;if(d){ask='';await act(d,{board:model,id:x.target.dataset.id})}if(x.target.dataset?.ask!==undefined){ask=x.target.dataset.ask;draw()}if(x.target.id=='ts')show('saved');if(x.target.id=='tc')show('config');if(x.target.id=='tu')show('update');if(x.target.id=='td')show('display');
  if(x.target.id=='restore'){await act('reset');show('saved')}
  if(x.target.id=='dispReload'){const svg=$('dispSvg');if(svg){svg.dataset.src='';svg.dataset.loaded=''}dispA=[];dispB=[];dispSel=null;$('dispLoading').hidden=false;$('dispStage').hidden=true;await act('displayload')}
  if(x.target.id=='dispAdd'){const id='n'+Date.now();const side=dispLastSide||'A';const list=side=='A'?dispA:dispB;
@@ -108,9 +105,7 @@ document.onclick=async x=>{const d=x.target.dataset?.do;if(d){ask='';await act(d
   const el={id,side,type:2,x1,y1,x2:5,y2:5,stroke:1,fill:1,value:1,shape:0,angleStart:0,angleEnd:0,closed:0};list.push(el);dispSel=id;renderDisp()}
  if(x.target.id=='dispSave')await act('displaysave',{elementsA:dispA,elementsB:dispB});
  if(x.target.id=='dispGoUpdate')show('update');
- if(x.target.id=='dpRemove'&&dispSel){dispA=dispA.filter(z=>z.id!=dispSel);dispB=dispB.filter(z=>z.id!=dispSel);dispSel=null;renderDisp()}
- if(x.target.id=='ledReload'){const stage=$('ledStage');if(stage){stage.dataset.src='';stage.dataset.loaded=''}ledLoadedProfile=-1;$('ledLoading').hidden=false;if(stage)stage.hidden=true;await act('ledload')}
- if(x.target.id=='ledSave')await act('ledsave',{profile:ledProfile,notPressed:ledNotPressed,pressed:ledPressed})};
+ if(x.target.id=='dpRemove'&&dispSel){dispA=dispA.filter(z=>z.id!=dispSel);dispB=dispB.filter(z=>z.id!=dispSel);dispSel=null;renderDisp()}};
 document.onsubmit=async x=>{x.preventDefault();if(x.target.id=='lf'){const n=$('ln').value;await act('layoutsave',{name:n})}};
 document.onchange=x=>{if(x.target.id=='beta')act('beta',{on:x.target.checked});if(x.target.id=='model'){model=x.target.value;draw()}
  if(x.target.id=='dispLabelStyle'){try{localStorage.setItem('buttonLabelType',x.target.value)}catch{}renderDisp()}
@@ -118,8 +113,7 @@ document.onchange=x=>{if(x.target.id=='beta')act('beta',{on:x.target.checked});i
  if(x.target.id=='dpSrc'&&dispSel){const el=dispFind(dispSel);if(el){if(x.target.value=='pin'){const pins=(S.display&&S.display.pins)||[];el.type=4;el.value=pins[0]?pins[0].pin:0}else{el.type=2;el.value=1}renderDisp()}}
  if(x.target.id=='dpPin'&&dispSel){const el=dispFind(dispSel);if(el){const v=x.target.value,w=$('dpPinOtherWrap');if(w)w.hidden=v!='other';if(v!='other'){el.type=4;el.value=parseInt(v)||0;const svg=$('dispSvg');if(svg)dispRenderOne(svg,el);const lbl=document.querySelector('#dispProps strong');if(lbl)lbl.textContent=maskLabel(el.type,el.value)}}}
  if(x.target.id=='dpPinOther'&&dispSel){const el=dispFind(dispSel);if(el){el.type=4;el.value=Math.max(0,Math.min(29,parseInt(x.target.value)||0));const svg=$('dispSvg');if(svg)dispRenderOne(svg,el);const lbl=document.querySelector('#dispProps strong');if(lbl)lbl.textContent=maskLabel(el.type,el.value)}}
- if(x.target.id=='ledProfile')ledLoadProfile(parseInt(x.target.value));
- if(x.target.dataset?.pin!==undefined){const pin=parseInt(x.target.dataset.pin),v=intOf(x.target.value);if(x.target.dataset.k=='np')ledNotPressed[pin]=v;else ledPressed[pin]=v}};
+};
 const es=new EventSource('/_app/events');es.onmessage=m=>{S=JSON.parse(m.data);draw()};es.onerror=()=>{$('err').textContent='The app stopped. Close this window and open it again.';$('err').hidden=false;$('panel').hidden=false;frame.hidden=true;$('bar').hidden=false};
 
 // ---- Screen layout editor (OLED button-layout drag/resize) ----
@@ -218,37 +212,4 @@ function dispSync(){if(tab!='display')return;const svg=$('dispSvg');if(!svg)retu
  const src=JSON.stringify(d);
  if(src!=svg.dataset.src&&!dispDrag){svg.dataset.src=src;dispA=(d.elementsA||[]).map(x=>({...x}));dispB=(d.elementsB||[]).map(x=>({...x}));dispSel=null;
   $('dispLoading').hidden=true;$('dispStage').hidden=false;renderDisp()}}
-
-// ---- LED colors editor (per-button, per-profile static colors) ----
-const hexOf=n=>'#'+((n>>>0)&0xffffff).toString(16).padStart(6,'0');
-const intOf=h=>parseInt(h.slice(1),16)||0;
-let ledProfile=0,ledNotPressed=[],ledPressed=[],ledLoadedProfile=-1;
-function ledShell(){return `<p class="dim">Pick a color for when each button is pressed and when it isn't. Nothing changes on your controller until you click Save.</p>
-<div id="ledUnsupported" class="note warn" hidden>Your controller doesn't have addressable RGB LEDs configured, so there's nothing to color here.</div>
-<div id="ledEditor">
-<div class="row" style="margin-top:0;align-items:center"><button class="btn" id="ledReload">Reload from controller</button><button class="btn go" id="ledSave">Save to controller</button>
-<label style="margin-left:auto">Profile <select id="ledProfile"></select></label></div>
-<p id="ledMsg" class="note good" hidden></p>
-<p id="ledLoading" class="dim">Loading your LED colors&hellip;</p>
-<div id="ledStage" hidden></div>
-</div>`}
-function ledLoadProfile(i){const d=S.led;if(!d||!d.profiles||!d.profiles[i])return;ledProfile=i;ledNotPressed=[...d.profiles[i].notPressed];ledPressed=[...d.profiles[i].pressed];ledLoadedProfile=i;renderLed()}
-function renderLed(){const stage=$('ledStage');if(!stage)return;
- const pins=(S.led&&S.led.pins)||[];
- stage.innerHTML=pins.length?pins.map(x=>{const hx1=hexOf(ledNotPressed[x.pin]||0),hx2=hexOf(ledPressed[x.pin]||0);
-  return `<div class="ledrow"><strong style="min-width:70px">${e(styleLabel(x.action))}</strong><span class="dim" style="min-width:64px">GPIO ${x.pin}</span>
-  <label class="dim">Not pressed<input type="color" data-pin="${x.pin}" data-k="np" value="${hx1}"></label>
-  <label class="dim">Pressed<input type="color" data-pin="${x.pin}" data-k="p" value="${hx2}"></label></div>`}).join(''):'<p class="dim">No buttons are assigned to a pin yet.</p>'}
-function ledSync(){if(tab!='led')return;const stage=$('ledStage'),sel=$('ledProfile');if(!stage||!sel)return;
- if(!stage.dataset.loaded){stage.dataset.loaded='1';act('ledload')}
- const msg=$('ledMsg');if(msg){msg.hidden=!S.notice;if(S.notice)msg.textContent=S.notice}
- const d=S.led;
- if(d&&d.supported===false){$('ledUnsupported').hidden=false;$('ledEditor').hidden=true;return}
- $('ledUnsupported').hidden=true;$('ledEditor').hidden=false;
- if(!d){$('ledLoading').hidden=false;stage.hidden=true;return}
- if(sel.options.length!=(d.profiles||[]).length)sel.innerHTML=(d.profiles||[]).map((p,i)=>`<option value="${i}">Profile ${i+1}${p.enabled?'':' (unused)'}</option>`).join('');
- const src=JSON.stringify(d);
- if(src!=stage.dataset.src){stage.dataset.src=src;ledLoadProfile(ledLoadedProfile==-1?Math.max(d.baseProfile,0):ledProfile)}
- sel.value=String(ledProfile);
- $('ledLoading').hidden=true;stage.hidden=false}
 </script></html>

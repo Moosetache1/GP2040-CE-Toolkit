@@ -1,6 +1,6 @@
 # GP2040-CE Toolkit
 
-A Windows app that puts the GP2040-CE web configurator, a backup-first firmware updater, a screen-layout editor, and a per-button LED color editor in one window.
+A Windows app that puts the GP2040-CE web configurator, a backup-first firmware updater, and a screen-layout editor in one window.
 
 This is an unofficial companion app. It is not made or endorsed by the GP2040-CE project.
 

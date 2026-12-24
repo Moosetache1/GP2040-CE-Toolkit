@@ -57,8 +57,6 @@ type State struct {
 	Layouts     []Saved      `json:"layouts"`
 	Display     *DisplayData `json:"display"`
 	DisplayBusy bool         `json:"displayBusy"`
-	Led         *LedData     `json:"led"`
-	LedBusy     bool         `json:"ledBusy"`
 	Log         []string     `json:"log"`
 }
 type App struct {
@@ -223,7 +221,6 @@ func (a *App) sight(b *Board, drive string) {
 				}
 				s.Known = b
 				s.Display = nil
-				s.Led = nil
 				if phase != "done" {
 					s.Backup = nil
 				}
@@ -594,59 +591,6 @@ func (a *App) act(name string, q obj) string {
 				}
 				s.Notice = "Screen layout saved. Unplug the controller and plug it back in normally to see it."
 				s.Display = &DisplayData{Supported: true, ElementsA: elemsA, ElementsB: elemsB}
-			})
-		}()
-	case "ledload":
-		a.mu.Lock()
-		if a.s.Board == nil {
-			a.mu.Unlock()
-			return "Plug the controller in first."
-		}
-		if a.s.LedBusy {
-			a.mu.Unlock()
-			return ""
-		}
-		a.s.LedBusy = true
-		a.mu.Unlock()
-		go func() {
-			d, err := loadLed(context.Background())
-			a.set(func(s *State) {
-				s.LedBusy = false
-				if err != nil {
-					s.Error = err.Error()
-					return
-				}
-				s.Led = d
-			})
-		}()
-	case "ledsave":
-		a.mu.Lock()
-		if a.s.Board == nil {
-			a.mu.Unlock()
-			return "Plug the controller in first."
-		}
-		if a.s.LedBusy {
-			a.mu.Unlock()
-			return ""
-		}
-		a.s.LedBusy = true
-		a.mu.Unlock()
-		profile, _ := q["profile"].(float64)
-		notPressed := intsFrom(q["notPressed"])
-		pressed := intsFrom(q["pressed"])
-		go func() {
-			err := saveLedColors(context.Background(), int(profile), notPressed, pressed)
-			a.set(func(s *State) {
-				s.LedBusy = false
-				if err != nil {
-					s.Error = err.Error()
-					return
-				}
-				s.Notice = "LED colors saved."
-				if s.Led != nil && int(profile) >= 0 && int(profile) < len(s.Led.Profiles) {
-					s.Led.Profiles[int(profile)].NotPressed = notPressed
-					s.Led.Profiles[int(profile)].Pressed = pressed
-				}
 			})
 		}()
 	default:
