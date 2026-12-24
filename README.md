@@ -13,6 +13,18 @@ This is an unofficial companion app. It is not made or endorsed by the GP2040-CE
 
 The code, tests and this guide were written by Claude, Anthropic's AI model. Musa ([@Moosetache1](https://github.com/Moosetache1)) came up with the app, directed the work, and tried it on his own controller. Read the code before you rely on it, and keep a backup of your settings.
 
+## Safety
+
+What this app talks to, so you don't have to take it on faith:
+
+- **Your controller**, at `http://192.168.7.1` — the same local address the official GP2040-CE web configurator itself uses once it's plugged in and in config mode. The "Configurator" tab is that exact configurator, unmodified.
+- **GitHub's official GP2040-CE releases**, to check for and download firmware. Nothing is ever downloaded from anywhere else, and each file is checked against GitHub's own checksum and your controller's chip type before anything is written. It never runs `flash_nuke.uf2`.
+- **Itself**, on your own PC, to show its interface. Nothing goes further than that.
+
+No analytics, no accounts, and no other network calls of any kind. No USB drivers, libusb, or Python needed — it talks to the controller the same way a browser would.
+
+Before every update, your current settings are backed up to `Documents\GP2040-CE Backups` first — plain files you can open or restore from even without this app.
+
 ## Download
 
 Grab [`GP2040-CE Toolkit.exe`](dist/GP2040-CE%20Toolkit.exe) from the `dist` folder above, or from the [releases page](https://github.com/Moosetache1/GP2040-CE-Toolkit/releases) — that's the only file you need. No Python, no build step.
@@ -32,14 +44,6 @@ The app reads which board model your controller reports and matches it to the ri
 - **Button layouts:** save the current button mapping and profiles under a name, then switch between them. The buttons you had before are kept as "Before last switch".
 - **Restore:** puts a backup back on the controller. It saves the current settings first, loads the backup through the configurator's own Backup page, then reads everything back and says what matched.
 - LED settings from v0.7 backups are not restored on v0.8, because the new firmware stores them differently.
-
-## How it works
-
-- The configurator pages come from the controller itself (`http://192.168.7.1`), so they always match its firmware.
-- Before every update the app saves your settings to `Documents\GP2040-CE Backups`, and a copy of your current firmware when GitHub still has it.
-- Firmware is downloaded from the official GP2040-CE releases and checked against GitHub's checksum, when one is listed, and the controller's chip type before anything is written.
-- It never runs `flash_nuke.uf2`.
-- No USB drivers, libusb or Python are needed.
 
 ## Build
 
