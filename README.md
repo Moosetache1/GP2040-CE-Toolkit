@@ -51,6 +51,8 @@ The app reads which board model your controller reports and matches it to the ri
 
 Open "Other versions" on that same screen to back up and install any past release instead, such as rolling back after a new one breaks something. Going back a big jump can scramble some settings, so it warns you first and backs up either way.
 
+<img src="screenshots/other-versions.png" width="420" alt="Firmware Updates tab, Other versions open, showing a dropdown of past releases">
+
 ## Backups & Layouts
 
 - **Button layouts:** save the current button mapping and profiles under a name, then switch between them. The buttons you had before are kept as "Before last switch".
