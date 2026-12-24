@@ -2,7 +2,7 @@
 
 A Windows app that puts the GP2040-CE web configurator, a backup-first firmware updater, and a screen-layout editor in one window.
 
-This is an unofficial companion app. It is not made or endorsed by the GP2040-CE project.
+This is an unofficial companion app. It is not made or endorsed by the GP2040-CE project. It's MIT licensed, the same as GP2040-CE itself — if anyone on the GP2040-CE team ever wants to use, adapt, or fold any part of it into the official project, it's yours for the taking.
 
 <p align="center">
   <img src="screenshots/screen-layout.png" width="420" alt="Screen Layout editor, dragging OLED buttons into place">
