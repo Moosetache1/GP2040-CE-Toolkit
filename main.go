@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -38,26 +39,34 @@ type Target struct {
 	Board    string   `json:"board"` // matching build, empty when there is none
 	Boards   []string `json:"boards"`
 }
+type VersionOption struct {
+	Tag   string `json:"tag"`
+	Date  string `json:"date"`
+	Beta  bool   `json:"beta"`
+	Older bool   `json:"older"` // older than what's installed now
+	Big   bool   `json:"big"`   // crosses a major/minor version boundary from what's installed
+}
 type State struct {
-	Phase       string       `json:"phase"` // idle preparing ready flashing done restoring
-	Step        string       `json:"step"`
-	Percent     int          `json:"percent"`
-	Board       *Board       `json:"board"`
-	Known       *Board       `json:"known"`
-	Drive       string       `json:"drive"`
-	Beta        bool         `json:"beta"`
-	Target      *Target      `json:"target"`
-	NetError    string       `json:"netError"`
-	Error       string       `json:"error"`
-	Warning     string       `json:"warning"`
-	Notice      string       `json:"notice"`
-	Backup      *Backup      `json:"backup"`
-	Verified    string       `json:"verified"`
-	Backups     []Saved      `json:"backups"`
-	Layouts     []Saved      `json:"layouts"`
-	Display     *DisplayData `json:"display"`
-	DisplayBusy bool         `json:"displayBusy"`
-	Log         []string     `json:"log"`
+	Phase       string          `json:"phase"` // idle preparing ready flashing done restoring
+	Step        string          `json:"step"`
+	Percent     int             `json:"percent"`
+	Board       *Board          `json:"board"`
+	Known       *Board          `json:"known"`
+	Drive       string          `json:"drive"`
+	Beta        bool            `json:"beta"`
+	Target      *Target         `json:"target"`
+	Versions    []VersionOption `json:"versions"`
+	NetError    string          `json:"netError"`
+	Error       string          `json:"error"`
+	Warning     string          `json:"warning"`
+	Notice      string          `json:"notice"`
+	Backup      *Backup         `json:"backup"`
+	Verified    string          `json:"verified"`
+	Backups     []Saved         `json:"backups"`
+	Layouts     []Saved         `json:"layouts"`
+	Display     *DisplayData    `json:"display"`
+	DisplayBusy bool            `json:"displayBusy"`
+	Log         []string        `json:"log"`
 }
 type App struct {
 	mu       sync.Mutex
@@ -157,6 +166,48 @@ func (a *App) retarget() {
 		}
 	}
 	a.s.Target = t
+	a.s.Versions = a.otherVersions()
+}
+
+// otherVersions lists every release that could be installed, newest first, so the person can pick
+// an older or newer one by hand instead of only ever getting whatever is newest. Call with a.mu held.
+func (a *App) otherVersions() []VersionOption {
+	var cur version
+	if a.s.Known != nil {
+		cur = parseVersion(a.s.Known.Version)
+	}
+	var out []VersionOption
+	for i := range a.releases {
+		r := &a.releases[i]
+		v := parseVersion(r.Tag)
+		if r.Draft || !v.ok || len(r.boards()) == 0 || (r.isBeta() && !a.s.Beta) {
+			continue
+		}
+		o := VersionOption{Tag: r.Tag, Beta: r.isBeta()}
+		if p, err := time.Parse(time.RFC3339, r.Published); err == nil {
+			o.Date = p.Format("Jan 2, 2006")
+		}
+		if cur.ok {
+			o.Older = v.cmp(cur) < 0
+			o.Big = v.n[0] != cur.n[0] || v.n[1] != cur.n[1]
+		}
+		out = append(out, o)
+	}
+	sort.Slice(out, func(i, j int) bool { return parseVersion(out[i].Tag).cmp(parseVersion(out[j].Tag)) > 0 })
+	if len(out) > 25 {
+		out = out[:25]
+	}
+	return out
+}
+
+// releaseFor finds a specific release by tag, for the version picker. Call with a.mu held.
+func (a *App) releaseFor(tag string) *Release {
+	for i := range a.releases {
+		if a.releases[i].Tag == tag {
+			return &a.releases[i]
+		}
+	}
+	return nil
 }
 
 func (a *App) checkReleases() {
@@ -303,7 +354,7 @@ func (a *App) backupOnly(ctx context.Context, b Board) {
 }
 
 // prepare backs the controller up, then downloads and checks the new firmware. It changes nothing.
-func (a *App) prepare(ctx context.Context, b Board, r Release, as Asset, chosen string) {
+func (a *App) prepare(ctx context.Context, b Board, r Release, as Asset, chosen string, extraWarn string) {
 	say := func(t string) func(int) {
 		a.log("%s", t)
 		a.set(func(s *State) { s.Step, s.Percent = t, 0 })
@@ -345,6 +396,13 @@ func (a *App) prepare(ctx context.Context, b Board, r Release, as Asset, chosen 
 	}
 	if info.TouchesSettings {
 		warn = "This firmware file replaces the settings on the controller. You will need to restore your backup afterward."
+	}
+	if extraWarn != "" {
+		if warn != "" {
+			warn = extraWarn + " " + warn
+		} else {
+			warn = extraWarn
+		}
 	}
 	a.set(func(s *State) {
 		a.fw, a.fwInfo, a.fwTag, a.fwBoard, a.old = fw, info, r.Tag, chosen, b
@@ -496,7 +554,45 @@ func (a *App) act(name string, q obj) string {
 		ctx, c := context.WithCancel(context.Background())
 		a.cancel = c
 		a.s.Phase, a.s.Error, a.s.Warning, a.s.Notice, a.s.Step, a.s.Percent = "preparing", "", "", "", "Starting", 0
-		go a.prepare(ctx, *a.s.Board, *r, *as, want)
+		go a.prepare(ctx, *a.s.Board, *r, *as, want, "")
+	case "prepareversion":
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if a.s.Phase != "idle" || a.s.Board == nil {
+			return "Plug the controller in first."
+		}
+		r := a.releaseFor(str("tag"))
+		if r == nil {
+			return "That version is no longer listed. Check again."
+		}
+		want := ""
+		ambiguous := false
+		if as := r.assetFor(a.s.Board.Config); as != nil {
+			want = a.s.Board.Config
+		} else if chosen := a.models[a.s.Board.Config]; chosen != "" && r.assetFor(chosen) != nil {
+			want = chosen
+		} else {
+			want, ambiguous = str("board"), true
+		}
+		as := r.assetFor(want)
+		if as == nil {
+			return "Choose your controller model first."
+		}
+		if ambiguous && want != "" {
+			a.rememberModel(a.s.Board.Config, want)
+		}
+		extraWarn := ""
+		if cur := parseVersion(a.s.Board.Version); cur.ok {
+			if v := parseVersion(r.Tag); v.cmp(cur) < 0 {
+				extraWarn = "This goes back to an older version, which can scramble some settings."
+			} else if v.n[0] != cur.n[0] || v.n[1] != cur.n[1] {
+				extraWarn = "This is a big version jump."
+			}
+		}
+		ctx, c := context.WithCancel(context.Background())
+		a.cancel = c
+		a.s.Phase, a.s.Error, a.s.Warning, a.s.Notice, a.s.Step, a.s.Percent = "preparing", "", "", "", "Starting", 0
+		go a.prepare(ctx, *a.s.Board, *r, *as, want, extraWarn)
 	case "backup":
 		a.mu.Lock()
 		defer a.mu.Unlock()

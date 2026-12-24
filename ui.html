@@ -29,7 +29,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 Menlo,Consolas,mo
 <details class="card"><summary>Activity log</summary><pre id="log"></pre></details></div></div>
 <iframe id="cfg" title="GP2040-CE Configurator" hidden></iframe>
 <script>
-const $=i=>document.getElementById(i);let S={},last='',model='',tab='config',loaded='',net=false;history.replaceState(null,'','/_app/');
+const $=i=>document.getElementById(i);let S={},last='',model='',tab='config',loaded='',net=false,verSel='';history.replaceState(null,'','/_app/');
 const e=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const act=async(d,x={})=>{const r=await(await fetch('/_app/act',{method:'POST',body:JSON.stringify({do:d,...x})})).json();if(r.error){$('err').textContent=r.error;$('err').hidden=false}};
 const btn=(d,t,go,off)=>`<button data-do="${d}" class="btn ${go?'go':''}" ${off?'disabled':''}>${t}</button>`;
@@ -57,7 +57,14 @@ function view(s){const b=s.board,t=s.target;
  const ok=s.notice?`<p class="note good">${e(s.notice)} <button class="lk" data-do="folder">Open folder</button></p>`:'';const head={newer:'An update is available',same:'You are up to date',older:'You are ahead of the newest release',unknown:'Controller found'}[t.relation];
  const none=!t.board;if(none&&!t.boards.includes(model))model='';
  const pick=none?`<p class="note warn" style="margin-top:16px">${e(t.tag)} has no build named ${e(b.boardConfig)}. Models are sometimes split up or renamed. Choose the exact name printed on your controller or its box. If you are not sure, stop here.</p><select id="model" aria-label="Controller model"><option value="">Choose your exact model</option>${t.boards.map(x=>`<option ${x==model?'selected':''}>${e(x)}</option>`).join('')}</select>`:'';
- return `${ok}<h2>${head}</h2>${info}${pick}<div class="row">${btn('prepare',t.relation=='newer'?'Back up and update':'Back up and reinstall',t.relation=='newer',none&&!model)}${btn('backup','Back up only')}${btn('check','Check again')}</div>`}
+ return `${ok}<h2>${head}</h2>${info}${pick}<div class="row">${btn('prepare',t.relation=='newer'?'Back up and update':'Back up and reinstall',t.relation=='newer',none&&!model)}${btn('backup','Back up only')}${btn('check','Check again')}</div>${vers(s)}`}
+function vers(s){const vs=s.versions;if(!vs||!vs.length)return'';
+ if(!verSel||!vs.some(v=>v.tag==verSel))verSel=vs[0].tag;
+ const cur=vs.find(v=>v.tag==verSel),warn=cur&&(cur.older||cur.big)?`<p class="note warn">${cur.older?'This goes back to an older version, which can scramble some settings.':'This is a big version jump.'} Read its release notes first.</p>`:'';
+ return `<details class="card"><summary>Other versions</summary><div class="cb">
+ <p class="dim">Pick any release to back up and reinstall onto it, the same way as an update.</p>
+ <div class="row" style="margin-top:0"><select id="ver" aria-label="Choose a version">${vs.map(v=>`<option value="${e(v.tag)}" ${v.tag==verSel?'selected':''}>${e(v.tag)}${v.beta?' (beta)':''}${v.date?', '+e(v.date):''}${v.older?' — older than yours':''}</option>`).join('')}</select>${btn('prepareversion','Back up and reinstall this version',0,s.board&&!s.target.board&&!model)}</div>
+ ${warn}</div></details>`}
 
 const frame=$('cfg');
 function theme(){let t='auto';try{t=localStorage.getItem('savedColorScheme')||'auto'}catch{}
@@ -96,7 +103,7 @@ function draw(){const b=S.board,busy=['preparing','flashing','ready','done','res
  const h=view(S);if(h!=last){const n=$('ln'),v=n?.value,f=document.activeElement==n&&n;$('main').innerHTML=last=h;if(v&&$('ln')&&!S.notice){$('ln').value=v;if(f)$('ln').focus()}}
  $('beta').checked=S.beta;$('beta').disabled=!['idle','done'].includes(S.phase);$('err').hidden=!S.error;$('err').textContent=S.error;$('log').textContent=S.log?.join('\n')||'';
  const t=S.target;$('nd').hidden=!t||!t.notes||tab=='saved'||tab=='display';if(t){$('nt').textContent='Release notes for '+t.tag;if($('notes').textContent!=t.notes)$('notes').textContent=t.notes}theme();dispSync()}
-document.onclick=async x=>{const d=x.target.dataset?.do;if(d){ask='';await act(d,{board:model,id:x.target.dataset.id})}if(x.target.dataset?.ask!==undefined){ask=x.target.dataset.ask;draw()}if(x.target.id=='ts')show('saved');if(x.target.id=='tc')show('config');if(x.target.id=='tu')show('update');if(x.target.id=='td')show('display');
+document.onclick=async x=>{const d=x.target.dataset?.do;if(d=='prepareversion'){ask='';await act('prepareversion',{board:model,tag:verSel});return}if(d){ask='';await act(d,{board:model,id:x.target.dataset.id})}if(x.target.dataset?.ask!==undefined){ask=x.target.dataset.ask;draw()}if(x.target.id=='ts')show('saved');if(x.target.id=='tc')show('config');if(x.target.id=='tu')show('update');if(x.target.id=='td')show('display');
  if(x.target.id=='restore'){await act('reset');show('saved')}
  if(x.target.id=='dispReload'){const svg=$('dispSvg');if(svg){svg.dataset.src='';svg.dataset.loaded=''}dispA=[];dispB=[];dispSel=null;$('dispLoading').hidden=false;$('dispStage').hidden=true;await act('displayload')}
  if(x.target.id=='dispAdd'){const id='n'+Date.now();const side=dispLastSide||'A';const list=side=='A'?dispA:dispB;
@@ -107,7 +114,7 @@ document.onclick=async x=>{const d=x.target.dataset?.do;if(d){ask='';await act(d
  if(x.target.id=='dispGoUpdate')show('update');
  if(x.target.id=='dpRemove'&&dispSel){dispA=dispA.filter(z=>z.id!=dispSel);dispB=dispB.filter(z=>z.id!=dispSel);dispSel=null;renderDisp()}};
 document.onsubmit=async x=>{x.preventDefault();if(x.target.id=='lf'){const n=$('ln').value;await act('layoutsave',{name:n})}};
-document.onchange=x=>{if(x.target.id=='beta')act('beta',{on:x.target.checked});if(x.target.id=='model'){model=x.target.value;draw()}
+document.onchange=x=>{if(x.target.id=='beta')act('beta',{on:x.target.checked});if(x.target.id=='model'){model=x.target.value;draw()}if(x.target.id=='ver'){verSel=x.target.value;draw()}
  if(x.target.id=='dispLabelStyle'){try{localStorage.setItem('buttonLabelType',x.target.value)}catch{}renderDisp()}
  if(x.target.id=='dpVal'&&dispSel){const el=dispFind(dispSel);if(el){const[ty,v]=x.target.value.split(',').map(Number);el.type=ty;el.value=v;renderDisp()}}
  if(x.target.id=='dpSrc'&&dispSel){const el=dispFind(dispSel);if(el){if(x.target.value=='pin'){const pins=(S.display&&S.display.pins)||[];el.type=4;el.value=pins[0]?pins[0].pin:0}else{el.type=2;el.value=1}renderDisp()}}

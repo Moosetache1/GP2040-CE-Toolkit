@@ -49,6 +49,8 @@ The app reads which board model your controller reports and matches it to the ri
 <img src="screenshots/firmware-updates.png" width="420" alt="Firmware Updates tab, showing the controller is up to date">
 <img src="screenshots/firmware-update-progress.png" width="420" alt="Firmware Updates tab, mid-update, showing the backup-your-settings progress bar">
 
+Open "Other versions" on that same screen to back up and install any past release instead, such as rolling back after a new one breaks something. Going back a big jump can scramble some settings, so it warns you first and backs up either way.
+
 ## Backups & Layouts
 
 - **Button layouts:** save the current button mapping and profiles under a name, then switch between them. The buttons you had before are kept as "Before last switch".
