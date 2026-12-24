@@ -58,3 +58,7 @@ python3 test/simulated_controller.py
 ```
 
 `test/real_configurator.py` checks restore and layouts against real configurator pages. You supply the pages and a backup file.
+
+## License
+
+MIT, the same license GP2040-CE itself uses. See [LICENSE](LICENSE).
