@@ -27,7 +27,9 @@ Before every update, your current settings are backed up to `Documents\GP2040-CE
 
 ## Download
 
-Grab [`GP2040-CE Toolkit.exe`](dist/GP2040-CE%20Toolkit.exe) from the `dist` folder above, or from the [releases page](https://github.com/Moosetache1/GP2040-CE-Toolkit/releases) — that's the only file you need. No Python, no build step.
+Grab [`GP2040-CE Toolkit.exe`](dist/GP2040-CE%20Toolkit.exe) from the `dist` folder above, or from the [releases page](https://github.com/Moosetache1/GP2040-CE-Toolkit/releases). Download the exe and run it — that's the only file you need.
+
+(The repo's language stats show some Python — that's just the test simulator and the icon-drawing script. The app itself is plain Go, and running it needs nothing installed.)
 
 ## Use it
 
