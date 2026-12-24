@@ -59,6 +59,4 @@ python3 test/simulated_controller.py
 
 `test/real_configurator.py` checks restore and layouts against real configurator pages. You supply the pages and a backup file.
 
-## Support
-
-If this app saved you some time, you're welcome to buy me a coffee: [paypal.me/MusaCekic](https://paypal.me/MusaCekic). Never required, always appreciated.
+## Suppor
