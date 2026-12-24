@@ -38,7 +38,7 @@ The app reads which board model your controller reports and matches it to the ri
 
 ## Build
 
-Install [Go](https://go.dev/dl/), then run:
+Clone this repo (or download it as a zip and unzip it). Install [Go](https://go.dev/dl/), then from inside that folder run:
 
 ```powershell
 go build -trimpath -ldflags "-H windowsgui -s -w" -o "GP2040-CE Toolkit.exe" .
@@ -58,5 +58,3 @@ python3 test/simulated_controller.py
 ```
 
 `test/real_configurator.py` checks restore and layouts against real configurator pages. You supply the pages and a backup file.
-
-## Suppor
