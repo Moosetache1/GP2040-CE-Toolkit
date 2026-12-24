@@ -1,6 +1,6 @@
-# GP2040-CE Desktop
+# GP2040-CE Toolkit
 
-A Windows app that puts the GP2040-CE web configurator and a backup-first firmware updater in one window.
+A Windows app that puts the GP2040-CE web configurator, a backup-first firmware updater, a screen-layout editor, and a per-button LED color editor in one window.
 
 This is an unofficial companion app. It is not made or endorsed by the GP2040-CE project.
 
@@ -10,11 +10,11 @@ The code, tests and this guide were written by Claude, Anthropic's AI model. Mus
 
 ## Download
 
-Grab [`GP2040-CE Desktop.exe`](dist/GP2040-CE%20Desktop.exe) from the `dist` folder above, or from the [releases page](https://github.com/Moosetache1/gp2040ce-desktop/releases) — that's the only file you need. No Python, no build step.
+Grab [`GP2040-CE Toolkit.exe`](dist/GP2040-CE%20Toolkit.exe) from the `dist` folder above, or from the [releases page](https://github.com/Moosetache1/gp2040ce-desktop/releases) — that's the only file you need. No Python, no build step.
 
 ## Use it
 
-1. Open `GP2040-CE Desktop.exe`. Windows may warn about an unknown publisher because the app is not signed.
+1. Open `GP2040-CE Toolkit.exe`. Windows may warn about an unknown publisher because the app is not signed.
 2. Unplug the controller, hold **Start**, and plug it back in.
 3. The configurator opens by itself. Choose **Firmware Updates** in its menu to back up or update.
 
@@ -41,12 +41,12 @@ The app reads which board model your controller reports and matches it to the ri
 Install [Go](https://go.dev/dl/), then run:
 
 ```powershell
-go build -trimpath -ldflags "-H windowsgui -s -w" -o "GP2040-CE Desktop.exe" .
+go build -trimpath -ldflags "-H windowsgui -s -w" -o "GP2040-CE Toolkit.exe" .
 ```
 
 The icon is an original design. To redraw it, run `python3 icon/make_icon.py`.
 
-After building, copy the result over `dist/GP2040-CE Desktop.exe` so the download link above stays current.
+After building, copy the result over `dist/GP2040-CE Toolkit.exe` so the download link above stays current.
 
 ## Test
 

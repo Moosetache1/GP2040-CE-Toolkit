@@ -145,7 +145,7 @@ var webClient = &http.Client{Timeout: 3 * time.Minute}
 
 func fetchReleases(ctx context.Context) ([]Release, error) {
 	req, _ := http.NewRequestWithContext(ctx, "GET", releasesURL, nil)
-	req.Header.Set("User-Agent", "GP2040CE-Updater")
+	req.Header.Set("User-Agent", "GP2040-CE-Toolkit")
 	req.Header.Set("Accept", "application/vnd.github+json")
 	res, err := webClient.Do(req)
 	if err != nil {
@@ -167,7 +167,7 @@ func fetchReleases(ctx context.Context) ([]Release, error) {
 
 func download(ctx context.Context, a Asset, progress func(int)) ([]byte, error) {
 	req, _ := http.NewRequestWithContext(ctx, "GET", a.URL, nil)
-	req.Header.Set("User-Agent", "GP2040CE-Updater")
+	req.Header.Set("User-Agent", "GP2040-CE-Toolkit")
 	res, err := webClient.Do(req)
 	if err != nil {
 		return nil, errors.New("the download did not start. Check your internet connection")
