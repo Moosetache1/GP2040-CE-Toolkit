@@ -35,11 +35,18 @@ Grab [`GP2040-CE Toolkit.exe`](dist/GP2040-CE%20Toolkit.exe) from the `dist` fol
 
 1. Open `GP2040-CE Toolkit.exe`. Windows may warn about an unknown publisher because the app is not signed.
 2. Unplug the controller, hold **Start**, and plug it back in.
+
+   <img src="screenshots/connect-controller.png" width="420" alt="Connect screen, prompting to hold Start and plug the controller back in">
+
 3. The configurator opens by itself. Choose **Firmware Updates** in its menu to back up or update.
+
+   <img src="screenshots/configurator.png" width="420" alt="Configurator tab, showing the controller's own web configurator">
 
 ## Picking the right firmware
 
 The app reads which board model your controller reports and matches it to the right release file by itself. If a release renames or splits a model (as v0.8.0 did for Haute42COSMOX) and the exact name is missing, it asks once which model you have, then remembers that choice for next time, so you're never asked again for the same controller.
+
+<img src="screenshots/firmware-updates.png" width="420" alt="Firmware Updates tab, showing the controller is up to date">
 
 ## Backups & Layouts
 
