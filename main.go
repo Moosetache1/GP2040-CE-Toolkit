@@ -39,23 +39,25 @@ type Target struct {
 	Boards   []string `json:"boards"`
 }
 type State struct {
-	Phase    string   `json:"phase"` // idle preparing ready flashing done restoring
-	Step     string   `json:"step"`
-	Percent  int      `json:"percent"`
-	Board    *Board   `json:"board"`
-	Known    *Board   `json:"known"`
-	Drive    string   `json:"drive"`
-	Beta     bool     `json:"beta"`
-	Target   *Target  `json:"target"`
-	NetError string   `json:"netError"`
-	Error    string   `json:"error"`
-	Warning  string   `json:"warning"`
-	Notice   string   `json:"notice"`
-	Backup   *Backup  `json:"backup"`
-	Verified string   `json:"verified"`
-	Backups  []Saved  `json:"backups"`
-	Layouts  []Saved  `json:"layouts"`
-	Log      []string `json:"log"`
+	Phase       string       `json:"phase"` // idle preparing ready flashing done restoring
+	Step        string       `json:"step"`
+	Percent     int          `json:"percent"`
+	Board       *Board       `json:"board"`
+	Known       *Board       `json:"known"`
+	Drive       string       `json:"drive"`
+	Beta        bool         `json:"beta"`
+	Target      *Target      `json:"target"`
+	NetError    string       `json:"netError"`
+	Error       string       `json:"error"`
+	Warning     string       `json:"warning"`
+	Notice      string       `json:"notice"`
+	Backup      *Backup      `json:"backup"`
+	Verified    string       `json:"verified"`
+	Backups     []Saved      `json:"backups"`
+	Layouts     []Saved      `json:"layouts"`
+	Display     *DisplayData `json:"display"`
+	DisplayBusy bool         `json:"displayBusy"`
+	Log         []string     `json:"log"`
 }
 type App struct {
 	mu       sync.Mutex
@@ -218,6 +220,7 @@ func (a *App) sight(b *Board, drive string) {
 					s.Error = "A different controller is plugged in, so I cleared the prepared update."
 				}
 				s.Known = b
+				s.Display = nil
 				if phase != "done" {
 					s.Backup = nil
 				}
@@ -541,6 +544,55 @@ func (a *App) act(name string, q obj) string {
 		a.set(func(s *State) { s.Notice, s.Error = "", "" })
 	case "restore", "restorefail", "layoutsave", "layoutuse", "layoutdelete":
 		return a.actSaved(name, str)
+	case "displayload":
+		a.mu.Lock()
+		if a.s.Board == nil {
+			a.mu.Unlock()
+			return "Plug the controller in first."
+		}
+		if a.s.DisplayBusy {
+			a.mu.Unlock()
+			return ""
+		}
+		a.s.DisplayBusy = true
+		a.mu.Unlock()
+		go func() {
+			d, err := loadDisplay(context.Background())
+			a.set(func(s *State) {
+				s.DisplayBusy = false
+				if err != nil {
+					s.Error = err.Error()
+					return
+				}
+				s.Display = d
+			})
+		}()
+	case "displaysave":
+		a.mu.Lock()
+		if a.s.Board == nil {
+			a.mu.Unlock()
+			return "Plug the controller in first."
+		}
+		if a.s.DisplayBusy {
+			a.mu.Unlock()
+			return ""
+		}
+		a.s.DisplayBusy = true
+		a.mu.Unlock()
+		elemsA := elemsFromAny(q["elementsA"])
+		elemsB := elemsFromAny(q["elementsB"])
+		go func() {
+			err := saveDisplayLayout(context.Background(), elemsA, elemsB)
+			a.set(func(s *State) {
+				s.DisplayBusy = false
+				if err != nil {
+					s.Error = err.Error()
+					return
+				}
+				s.Notice = "Screen layout saved. Unplug the controller and plug it back in normally to see it."
+				s.Display = &DisplayData{Supported: true, ElementsA: elemsA, ElementsB: elemsB}
+			})
+		}()
 	default:
 		return "Unknown action."
 	}
@@ -643,7 +695,9 @@ func main() {
 	})
 	mux.HandleFunc("POST /_app/act", guard(func(w http.ResponseWriter, r *http.Request) {
 		var q obj
-		json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&q)
+		// 64KB: big enough for a full screen-layout save (up to 48 elements), which a plain
+		// action body never approaches.
+		json.NewDecoder(http.MaxBytesReader(w, r.Body, 65536)).Decode(&q)
 		n, _ := q["do"].(string)
 		json.NewEncoder(w).Encode(obj{"error": a.act(n, q)})
 	}))

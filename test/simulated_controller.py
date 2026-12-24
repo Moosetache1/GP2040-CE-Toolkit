@@ -6,6 +6,11 @@ class Sim:
     def __init__(s,ver='v0.7.12',board='Pico',**o):
         s.ver,s.board,s.mode,s.o=ver,board,'off',o; s.d=tempfile.mkdtemp(); s.written=None; s.chip=o.get('chip','RPI-RP2')
         s.pins={f'pin{i:02}':{'action':i,'customButtonMask':0} for i in range(30)}
+        # one seeded button per side of the OLED screen, as /api/getButtonLayouts would report
+        # for whatever named or custom layout happens to be active right now.
+        s.dispA={'0':{'elementType':2,'parameters':{'x1':20,'y1':32,'x2':5,'y2':5,'stroke':1,'fill':1,'value':1,'shape':0,'angleStart':0,'angleEnd':0,'closed':0}}}
+        s.dispB={'0':{'elementType':2,'parameters':{'x1':108,'y1':32,'x2':5,'y2':5,'stroke':1,'fill':1,'value':2,'shape':0,'angleStart':0,'angleEnd':0,'closed':0}}}
+        s.dispSaved=None
         s.new=o.get('fw',uf2(seed=3)); s.oldfw=uf2(seed=5); me=s
         class H(http.server.BaseHTTPRequestHandler):
             def log_message(*a):pass
@@ -14,6 +19,7 @@ class Sim:
             def do_POST(h):
                 b=json.loads(h.rfile.read(int(h.headers['Content-Length'])))
                 if h.path=='/api/setPinMappings': me.pins.update(b); return h.out(b'{"ok":"saved"}')
+                if h.path=='/api/setDisplayOptions': me.dispSaved=b; return h.out(b'{"success":true}')
                 if h.path=='/api/reboot' and me.mode=='web': h.out(b'{"success":true}'); assert b=={'bootMode':2}; me.noreboot or threading.Timer(.6,me.boot).start(); me.setmode('off')
             def do_GET(h):
                 p=h.path
@@ -29,7 +35,9 @@ class Sim:
                     me.hits=getattr(me,'hits',[])+[(p,h.headers.get('Cookie'),h.headers.get('Host'))]
                     if p.startswith('/assets/'): return h.out(b"document.documentElement.setAttribute('data-bs-theme',localStorage.savedColorScheme||'light');fetch('/api/getFirmwareVersion').then(r=>r.json()).then(j=>{ver.textContent=j.version+' '+location.pathname})")
                     return h.out(b'<!doctype html><style>body{margin:0;font-family:sans-serif}nav{height:58px;display:flex;align-items:center;gap:20px;padding:0 12px;box-shadow:0 1px 2px #0002}a{color:#333;text-decoration:none}</style><nav class="navbar"><b>STAND-IN CONFIGURATOR</b><div class="nav-menu"><a class="nav-link" href="/settings">Settings</a> </div></nav><h1 id="ver" style="padding:20px">...</h1><a id="get" target="_blank" href="https://github.com/OpenStickCommunity/GP2040-CE/releases/download/v0.8.0/x.uf2">Get Update</a><button id="save" onclick="fetch(`/api/setPinMappings`,{method:`POST`,body:JSON.stringify({pin02:{action:9}})}).then(r=>r.json()).then(j=>{save.textContent=j.ok})">Save</button><script src="/assets/index-abc.js"></script>')
-                r={'/api/getFirmwareVersion':{'version':me.ver,'boardConfig':me.board,'boardConfigLabel':'Test '+me.board},'/api/getGamepadOptions':{'dpadMode':0,'inputMode':1},'/api/getPinMappings':me.pins,'/api/getProfileOptions':{'alternativePinMappings':[{'pin02':1}]},'/api/getDisplayOptions':{'splashDuration':3000,'displaySaverTimeout':120000},'/api/getKeyMappings':{'Up':82},'/api/getLedOptions':{'pledColor':255},'/api/getCustomTheme':{'enabled':True,'Up':{'u':255,'d':65280}},'/api/getAddonsOptions':{'turboLedColor':1,'keyboardHostMap':{'Up':5}},'/api/getConfig':{'boardVersion':me.ver}}.get(p)
+                dispOpts={'splashDuration':3000,'displaySaverTimeout':120000}
+                if me.ver>='v0.8.0': dispOpts['customLayoutA']='';dispOpts['customLayoutB']=''
+                r={'/api/getFirmwareVersion':{'version':me.ver,'boardConfig':me.board,'boardConfigLabel':'Test '+me.board},'/api/getGamepadOptions':{'dpadMode':0,'inputMode':1},'/api/getPinMappings':me.pins,'/api/getProfileOptions':{'alternativePinMappings':[{'pin02':1}]},'/api/getDisplayOptions':dispOpts,'/api/getButtonLayouts':{'displayLayouts':{'buttonLayoutId':0,'buttonLayout':me.dispA,'buttonLayoutRightId':0,'buttonLayoutRight':me.dispB}},'/api/getKeyMappings':{'Up':82},'/api/getLedOptions':{'pledColor':255},'/api/getCustomTheme':{'enabled':True,'Up':{'u':255,'d':65280}},'/api/getAddonsOptions':{'turboLedColor':1,'keyboardHostMap':{'Up':5}},'/api/getConfig':{'boardVersion':me.ver}}.get(p)
                 if r is None or p in me.o.get('broken',[]): return h.out(b'<html>',404)
                 h.out(json.dumps(r).encode())
         s.noreboot=o.get('noreboot',False)
@@ -86,7 +94,18 @@ with sync_playwright() as pw:
     s,pg=start(); s.boot(); H2(pg,"That's flash mode"); assert pg.locator('[data-do=prepare]').count()==0; s.end(); print('bootsel first ok')
     s,pg=start(ver='v0.8.0'); s.mode='web'; H2(pg,'up to date'); pg.check('#beta'); H2(pg,'An update'); assert 'v0.9.0-Beta1' in pg.inner_text('#main'); click(pg,'Back up and update'); H2(pg,'ready'); click(pg,'Not now'); H2(pg,'An update'); s.end(); print('beta+cancel ok')
     s,pg=start(); s.mode='web'; H2(pg,'An update'); click(pg,'Back up and update'); H2(pg,'ready'); s.board='OtherBoard'; pg.locator('#err',has_text='different controller').wait_for(timeout=20000); s.end(); print('swap ok')
-    s,pg=start(); 
+    # 5 OLED screen layout editor: too-old firmware is gated, current firmware lets you add a button and save
+    s,pg=start(ver='v0.7.12'); s.mode='web'; H2(pg,'An update'); pg.locator('#td').click(); pg.locator('#main',has_text='needs GP2040-CE firmware').wait_for(timeout=10000); pg.screenshot(path=shots+'/disp1.png'); s.end(); print('display unsupported ok')
+    s,pg=start(ver='v0.8.0'); s.mode='web'; H2(pg,'up to date'); pg.locator('#td').click(); pg.locator('#dispStage').wait_for(timeout=10000)
+    assert pg.locator('.dispshape').count()==2
+    click(pg,'Add a button'); assert pg.locator('.dispshape').count()==3
+    click(pg,'Save to controller'); pg.locator('.note.good').wait_for(timeout=10000)
+    import base64
+    assert s.dispSaved['buttonLayout']==42 and s.dispSaved['buttonLayoutRight']==48
+    decA=base64.b64decode(s.dispSaved['customLayoutA']); decB=base64.b64decode(s.dispSaved['customLayoutB'])
+    assert len(decA)%12==0 and len(decA)//12==2 and len(decB)//12==1, (len(decA),len(decB))
+    pg.screenshot(path=shots+'/disp2.png'); assert not s.js,s.js; s.end(); print('display editor ok')
+    s,pg=start();
     import urllib.request,urllib.error
     try: urllib.request.urlopen(s.url.split('_app')[0]+'api/getConfig'); print('OPEN!')
     except urllib.error.HTTPError as e: print('no key ->',e.code)
