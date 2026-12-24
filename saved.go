@@ -47,6 +47,31 @@ func sameModel(a, b string) bool {
 
 func (a *App) layoutDir() string { return filepath.Join(a.root, "Layouts") }
 
+func modelsPath(root string) string { return filepath.Join(root, "model-choice.json") }
+
+// loadModels reads back which exact board model the person picked last time their
+// controller's reported name didn't match any release asset (e.g. a renamed/split model).
+func loadModels(root string) map[string]string {
+	m := map[string]string{}
+	b, err := os.ReadFile(modelsPath(root))
+	if err == nil {
+		json.Unmarshal(b, &m)
+	}
+	return m
+}
+
+// rememberModel saves the person's manual model choice so they are never asked again for
+// this same controller. Call with a.mu held (it is only ever called from inside act()).
+func (a *App) rememberModel(config, chosen string) {
+	if a.models == nil {
+		a.models = map[string]string{}
+	}
+	a.models[config] = chosen
+	if b, err := json.MarshalIndent(a.models, "", "  "); err == nil {
+		os.WriteFile(modelsPath(a.root), b, 0o644)
+	}
+}
+
 func listBackups(root string) (out []Saved) {
 	es, _ := os.ReadDir(root)
 	for _, e := range es {

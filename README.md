@@ -14,6 +14,10 @@ The code, tests and this guide were written by Claude, Anthropic's AI model. Mus
 2. Unplug the controller, hold **Start**, and plug it back in.
 3. The configurator opens by itself. Choose **Firmware Updates** in its menu to back up or update.
 
+## Picking the right firmware
+
+The app reads which board model your controller reports and matches it to the right release file by itself. If a release renames or splits a model (as v0.8.0 did for Haute42COSMOX) and the exact name is missing, it asks once which model you have, then remembers that choice for next time, so you're never asked again for the same controller.
+
 ## Backups & Layouts
 
 - **Button layouts:** save the current button mapping and profiles under a name, then switch between them. The buttons you had before are kept as "Before last switch".

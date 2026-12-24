@@ -34,7 +34,8 @@ class Sim:
                 h.out(json.dumps(r).encode())
         s.noreboot=o.get('noreboot',False)
         s.srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),H); s.port=s.srv.server_port; threading.Thread(target=s.srv.serve_forever,daemon=True).start()
-        s.home=tempfile.mkdtemp(); os.mkdir(s.home+'/Documents')
+        s.home=o.get('home') or tempfile.mkdtemp()
+        if not os.path.isdir(s.home+'/Documents'): os.mkdir(s.home+'/Documents')
         s.p=subprocess.Popen(['/tmp/upd'],env={**os.environ,'HOME':s.home,'TEST_BOARD':f'http://127.0.0.1:{s.port}','TEST_RELEASES':f'http://127.0.0.1:{s.port}/rel','TEST_DRIVES':s.d},stderr=subprocess.PIPE,text=True)
         s.url=s.p.stderr.readline().split()[1]; s.err=[]; threading.Thread(target=lambda:s.err.extend(s.p.stderr),daemon=True).start()
     def setmode(s,m): s.mode=m
@@ -73,7 +74,9 @@ with sync_playwright() as pw:
     b=[os.path.join(r,f) for r,_,fs in os.walk(s.home) for f in fs]; print([x.split('Backups/')[1] for x in b]); g=json.load(open([x for x in b if x.endswith('.gp2040')][0])); assert g['led']['pledColor']=='#0000ff' and g['keyboard']=={'Up':{'key':82}} and g['display']['splashDuration']==3 and g['ledTheme']['customTheme']['Up']['pressed']=='#00ff00'; assert not s.js,s.js
     s.end(); print('happy ok')
     # 2 renamed model, manual flash mode, dark
-    s,pg=start(dark=True,board='Haute42COSMOX',noreboot=False); s.mode='web'; H2(pg,'An update'); assert pg.get_by_role('button',name='Back up and update').is_disabled(); pg.select_option('#model','Haute42COSMOXM16'); pg.screenshot(path=shots+'/6.png'); click(pg,'Back up and update'); H2(pg,'ready'); s.mode='off'; time.sleep(6); click(pg,'Update now'); H2(pg,'hold Select + Start + Up'); pg.screenshot(path=shots+'/7.png'); s.boot(); H2(pg,'Firmware written'); assert s.written==s.new; s.end(); print('renamed+manual ok')
+    s,pg=start(dark=True,board='Haute42COSMOX',noreboot=False); home=s.home; s.mode='web'; H2(pg,'An update'); assert pg.get_by_role('button',name='Back up and update').is_disabled(); pg.select_option('#model','Haute42COSMOXM16'); pg.screenshot(path=shots+'/6.png'); click(pg,'Back up and update'); H2(pg,'ready'); s.mode='off'; time.sleep(6); click(pg,'Update now'); H2(pg,'hold Select + Start + Up'); pg.screenshot(path=shots+'/7.png'); s.boot(); H2(pg,'Firmware written'); assert s.written==s.new; s.end(); print('renamed+manual ok')
+    # 2b same renamed model, new app run: the earlier manual choice should be remembered, no picker needed
+    s,pg=start(home=home,board='Haute42COSMOX'); s.mode='web'; H2(pg,'An update'); assert pg.locator('#model').count()==0; assert pg.get_by_role('button',name='Back up and update').is_enabled(); s.end(); print('remembered model ok')
     # 3 failures: nothing may ever be written
     for name,k,msg in [('checksum',dict(digest='00'),'checksum'),('corrupt',dict(fw=uf2()[:-512]),'missing pieces'),('settings unreadable',dict(broken=['/api/getPinMappings']),'nothing was changed')]:
         s,pg=start(**k); s.mode='web'; H2(pg,'An update'); click(pg,'Back up and update'); pg.locator('#err',has_text=msg).wait_for(timeout=20000); assert s.written is None and s.mode=='web'; s.end(); print(name,'ok')

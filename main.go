@@ -75,7 +75,8 @@ type App struct {
 	lastOK   atomic.Int64 // when the controller last answered one
 	sets     atomic.Int32 // settings groups written since a restore began
 	badSets  atomic.Int32
-	restore  string // folder of the backup being restored
+	restore  string            // folder of the backup being restored
+	models   map[string]string // remembered board model choices, keyed by the controller's reported boardConfig
 }
 
 func (a *App) set(f func(*State)) {
@@ -147,6 +148,10 @@ func (a *App) retarget() {
 		}
 		if as := r.assetFor(b.Config); as != nil {
 			t.Board = b.Config
+		} else if chosen := a.models[b.Config]; chosen != "" && r.assetFor(chosen) != nil {
+			// The exact name moved or split (e.g. a v0.8.0 model rename), but the person already
+			// told us which one their controller is, so there is nothing to ask this time.
+			t.Board = chosen
 		}
 	}
 	a.s.Target = t
@@ -474,12 +479,16 @@ func (a *App) act(name string, q obj) string {
 		}
 		r := pick(a.releases, a.s.Beta)
 		want := a.s.Target.Board
-		if want == "" {
+		ambiguous := want == ""
+		if ambiguous {
 			want = str("board")
 		}
 		as := r.assetFor(want)
 		if as == nil {
 			return "Choose your controller model first."
+		}
+		if ambiguous && want != "" {
+			a.rememberModel(a.s.Board.Config, want)
 		}
 		ctx, c := context.WithCancel(context.Background())
 		a.cancel = c
@@ -591,6 +600,7 @@ func main() {
 	a := &App{subs: map[chan struct{}]bool{}, lastSub: time.Now(), root: filepath.Join(docs, "GP2040-CE Backups")}
 	a.s.Phase = "idle"
 	os.MkdirAll(a.root, 0o755)
+	a.models = loadModels(a.root)
 	// A steady address lets the configurator remember its theme, language and button labels.
 	ln, err := net.Listen("tcp", "127.0.0.1:47240")
 	if err != nil {
