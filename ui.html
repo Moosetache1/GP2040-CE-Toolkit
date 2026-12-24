@@ -108,17 +108,38 @@ document.onclick=async x=>{const d=x.target.dataset?.do;if(d){ask='';await act(d
  if(x.target.id=='dpRemove'&&dispSel){dispA=dispA.filter(z=>z.id!=dispSel);dispB=dispB.filter(z=>z.id!=dispSel);dispSel=null;renderDisp()}};
 document.onsubmit=async x=>{x.preventDefault();if(x.target.id=='lf'){const n=$('ln').value;await act('layoutsave',{name:n})}};
 document.onchange=x=>{if(x.target.id=='beta')act('beta',{on:x.target.checked});if(x.target.id=='model'){model=x.target.value;draw()}
- if(x.target.id=='dpVal'&&dispSel){const el=dispFind(dispSel);if(el){const[ty,v]=x.target.value.split(',').map(Number);el.type=ty;el.value=v;renderDisp()}}};
+ if(x.target.id=='dispLabelStyle'){try{localStorage.setItem('buttonLabelType',x.target.value)}catch{}renderDisp()}
+ if(x.target.id=='dpVal'&&dispSel){const el=dispFind(dispSel);if(el){const[ty,v]=x.target.value.split(',').map(Number);el.type=ty;el.value=v;renderDisp()}}
+ if(x.target.id=='dpSrc'&&dispSel){const el=dispFind(dispSel);if(el){if(x.target.value=='pin'){const pins=(S.display&&S.display.pins)||[];el.type=4;el.value=pins[0]?pins[0].pin:0}else{el.type=2;el.value=1}renderDisp()}}
+ if(x.target.id=='dpPin'&&dispSel){const el=dispFind(dispSel);if(el){const v=x.target.value,w=$('dpPinOtherWrap');if(w)w.hidden=v!='other';if(v!='other'){el.type=4;el.value=parseInt(v)||0;const svg=$('dispSvg');if(svg)dispRenderOne(svg,el);const lbl=document.querySelector('#dispProps strong');if(lbl)lbl.textContent=maskLabel(el.type,el.value)}}}
+ if(x.target.id=='dpPinOther'&&dispSel){const el=dispFind(dispSel);if(el){el.type=4;el.value=Math.max(0,Math.min(29,parseInt(x.target.value)||0));const svg=$('dispSvg');if(svg)dispRenderOne(svg,el);const lbl=document.querySelector('#dispProps strong');if(lbl)lbl.textContent=maskLabel(el.type,el.value)}}};
 const es=new EventSource('/_app/events');es.onmessage=m=>{S=JSON.parse(m.data);draw()};es.onerror=()=>{$('err').textContent='The app stopped. Close this window and open it again.';$('err').hidden=false;$('panel').hidden=false;frame.hidden=true;$('bar').hidden=false};
 
 // ---- Screen layout editor (OLED button-layout drag/resize) ----
 const DISP_W=128,DISP_H=64,DISP_SCALE=3;
+// Button names by label style, matching GP2040-CE's own configurator (Settings > Button Labels).
+// Shared with it via the same localStorage key, since the configurator iframe and this page
+// are served from the same origin.
+const BUTTONS={
+ gp2040:{label:'GP2040',B1:'B1',B2:'B2',B3:'B3',B4:'B4',L1:'L1',R1:'R1',L2:'L2',R2:'R2',S1:'S1',S2:'S2',L3:'L3',R3:'R3',A1:'A1',A2:'A2',A3:'A3',A4:'A4'},
+ arcade:{label:'Arcade',B1:'K1',B2:'K2',B3:'P1',B4:'P2',L1:'P4',R1:'P3',L2:'K4',R2:'K3',S1:'Select',S2:'Start',L3:'L3',R3:'R3',A1:'Home',A2:'-',A3:'-',A4:'-'},
+ xinput:{label:'XInput',B1:'A',B2:'B',B3:'X',B4:'Y',L1:'LB',R1:'RB',L2:'LT',R2:'RT',S1:'Back',S2:'Start',L3:'LS',R3:'RS',A1:'Guide',A2:'-',A3:'-',A4:'-'},
+ switch:{label:'Switch',B1:'B',B2:'A',B3:'Y',B4:'X',L1:'L',R1:'R',L2:'ZL',R2:'ZR',S1:'Minus',S2:'Plus',L3:'LS',R3:'RS',A1:'Home',A2:'Capture',A3:'-',A4:'-'},
+ ps3:{label:'PS3',B1:'Cross',B2:'Circle',B3:'Square',B4:'Triangle',L1:'L1',R1:'R1',L2:'L2',R2:'R2',S1:'Select',S2:'Start',L3:'L3',R3:'R3',A1:'PS',A2:'-',A3:'-',A4:'-'},
+ ps4:{label:'PS4',B1:'Cross',B2:'Circle',B3:'Square',B4:'Triangle',L1:'L1',R1:'R1',L2:'L2',R2:'R2',S1:'Share',S2:'Options',L3:'L3',R3:'R3',A1:'PS',A2:'Touchpad',A3:'-',A4:'-'},
+ dinput:{label:'Generic',B1:'2',B2:'3',B3:'1',B4:'4',L1:'5',R1:'6',L2:'7',R2:'8',S1:'9',S2:'10',L3:'11',R3:'12',A1:'13',A2:'14',A3:'15',A4:'16'},
+};
 // value encoded as "elementType,gamepadMask" (dpad buttons use a different element type
-// than regular buttons, even though some mask numbers repeat between the two).
+// than regular buttons, even though some mask numbers repeat between the two). Stops at
+// A4: the OLED layout's value field is only 16 bits wide, so Extra buttons (E1-E12, bit
+// 20+) can't be represented here at all - the firmware would silently truncate them.
 const MASKS=[['Up','3,1'],['Down','3,2'],['Left','3,4'],['Right','3,8'],
  ['B1','2,1'],['B2','2,2'],['B3','2,4'],['B4','2,8'],['L1','2,16'],['R1','2,32'],['L2','2,64'],['R2','2,128'],
- ['Select','2,256'],['Start','2,512'],['L3','2,1024'],['R3','2,2048'],['Home','2,4096'],['A2','2,8192']];
-const maskLabel=(ty,v)=>{const m=MASKS.find(([,tv])=>tv==ty+','+v);return m?m[0]:(ty==3?'Dir ':'Btn ')+v};
+ ['S1','2,256'],['S2','2,512'],['L3','2,1024'],['R3','2,2048'],['A1','2,4096'],['A2','2,8192'],['A3','2,16384'],['A4','2,32768']];
+const dispStyleKey=()=>{let t='gp2040';try{t=localStorage.getItem('buttonLabelType')||'gp2040'}catch{}return BUTTONS[t]?t:'gp2040'};
+const curStyle=()=>BUTTONS[dispStyleKey()];
+const styleLabel=k=>{if(k=='Up'||k=='Down'||k=='Left'||k=='Right')return k;const s=curStyle()[k];return s&&s!='-'&&s!=k?`${s} (${k})`:k};
+const maskLabel=(ty,v)=>{if(ty==4)return 'GPIO '+v;if(ty==9)return 'HE '+v;const m=MASKS.find(([,tv])=>tv==ty+','+v);return m?styleLabel(m[0]):(ty==3?'Dir ':'Btn ')+v};
 let dispA=[],dispB=[],dispSel=null,dispDrag=null,dispLastSide='A',dispLastX=32,dispLastY=32;
 const dispEditable=el=>[2,3,4,9].includes(el.type)&&[0,1,5].includes(el.shape);
 const dispFind=id=>dispA.find(x=>x.id==id)||dispB.find(x=>x.id==id);
@@ -126,7 +147,8 @@ const dispPt=(svg,cx,cy)=>{const p=svg.createSVGPoint();p.x=cx;p.y=cy;return p.m
 function dispShell(){return `<p class="dim">Drag a button to move it, drag its pink handle to resize, or add a new one. Nothing changes on your controller until you click Save.</p>
 <div id="dispUnsupported" class="note warn" hidden>This needs GP2040-CE firmware v0.8.0 or newer. <button class="lk" id="dispGoUpdate">Check for an update</button></div>
 <div id="dispEditor">
-<div class="row" style="margin-top:0"><button class="btn" id="dispReload">Reload from controller</button><button class="btn" id="dispAdd">Add a button</button><button class="btn go" id="dispSave">Save to controller</button></div>
+<div class="row" style="margin-top:0;align-items:center"><button class="btn" id="dispReload">Reload from controller</button><button class="btn" id="dispAdd">Add a button</button><button class="btn go" id="dispSave">Save to controller</button>
+<label style="margin-left:auto">Button labels <select id="dispLabelStyle">${Object.entries(BUTTONS).map(([k,v])=>`<option value="${k}" ${k==dispStyleKey()?'selected':''}>${v.label}</option>`).join('')}</select></label></div>
 <p id="dispMsg" class="note good" hidden></p>
 <p id="dispLoading" class="dim">Loading your screen…</p>
 <div id="dispStage" hidden style="margin-top:16px;display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
@@ -153,9 +175,12 @@ function renderDisp(){const svg=$('dispSvg');if(!svg)return;
 function showProps(el){const p=$('dispProps');if(!p)return;
  if(!el){p.innerHTML='<p class="dim">Click a button on the screen to edit it.</p>';return}
  if(!dispEditable(el)){p.innerHTML='<div class="card"><div class="cb"><p class="dim">This is part of the existing screen art and can\'t be edited here.</p></div></div>';return}
- const cur=el.type+','+el.value;
+ const cur=el.type+','+el.value,isPin=el.type==4,pins=(S.display&&S.display.pins)||[],known=pins.some(x=>x.pin==el.value);
  p.innerHTML=`<div class="card"><div class="cb"><p><strong>${e(maskLabel(el.type,el.value))}</strong> &middot; ${el.side=='A'?'left':'right'} side</p>
- <label>Button<br><select id="dpVal">${MASKS.map(([n,v])=>`<option value="${v}" ${v==cur?'selected':''}>${n}</option>`).join('')}</select></label>
+ <label>Input<br><select id="dpSrc"><option value="btn" ${!isPin?'selected':''}>Gamepad button</option><option value="pin" ${isPin?'selected':''}>A specific GPIO pin</option></select></label>
+ <div id="dpBtnWrap" ${isPin?'hidden':''}><label>Button<br><select id="dpVal">${MASKS.map(([k,v])=>`<option value="${v}" ${v==cur?'selected':''}>${e(styleLabel(k))}</option>`).join('')}</select></label></div>
+ <div id="dpPinWrap" ${isPin?'':'hidden'}><label>Pin<br><select id="dpPin">${pins.map(x=>`<option value="${x.pin}" ${isPin&&el.value==x.pin?'selected':''}>GPIO ${x.pin} (${e(x.action)})</option>`).join('')}<option value="other" ${isPin&&!known?'selected':''}>Other pin number…</option></select></label>
+ <label id="dpPinOtherWrap" ${isPin&&!known?'':'hidden'}>Pin number (0-29)<br><input type="number" id="dpPinOther" min="0" max="29" value="${isPin?el.value:0}"></label></div>
  <div class="row"><button class="btn" id="dpRemove">Remove</button></div></div></div>`}
 function wireDisp(){
  document.addEventListener('pointerdown',ev=>{const svg=$('dispSvg');if(!svg)return;

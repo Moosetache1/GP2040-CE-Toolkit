@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"sort"
 	"strconv"
 	"time"
@@ -106,11 +107,29 @@ type DisplayData struct {
 	Supported bool       `json:"supported"` // false on firmware older than v0.8.0 (no customLayoutA/B)
 	ElementsA []DispElem `json:"elementsA"`
 	ElementsB []DispElem `json:"elementsB"`
+	Pins      []PinInfo  `json:"pins"` // assigned GPIO pins, for "show this exact pin" elements
+}
+
+// PinInfo is one GPIO pin that already does something in the pin mapping, so the editor
+// can offer it by name instead of a bare number.
+type PinInfo struct {
+	Pin    int    `json:"pin"`
+	Action string `json:"action"`
+}
+
+// gpioActionNames covers the GpioAction values (proto/enums.proto) worth showing a short
+// name for; anything else just shows as a plain pin number.
+var gpioActionNames = map[int]string{
+	1: "Up", 2: "Down", 3: "Left", 4: "Right",
+	5: "B1", 6: "B2", 7: "B3", 8: "B4", 9: "L1", 10: "R1", 11: "L2", 12: "R2",
+	13: "S1", 14: "S2", 15: "A1", 16: "A2", 17: "L3", 18: "R3", 19: "Fn",
+	41: "A3", 42: "A4",
 }
 
 // loadDisplay reads the controller's current, already-computed OLED picture (whichever
 // layout is active, named or custom) so the editor always starts from what the screen
-// really shows right now.
+// really shows right now, plus the list of GPIO pins already doing something, so a
+// "show this physical pin" element can be labelled instead of just numbered.
 func loadDisplay(ctx context.Context) (*DisplayData, error) {
 	b, err := boardGet(ctx, "/api/getButtonLayouts", 10*time.Second)
 	if err != nil {
@@ -125,10 +144,30 @@ func loadDisplay(ctx context.Context) (*DisplayData, error) {
 		return nil, err
 	}
 	_, supported := opts["customLayoutA"]
+	var pins []PinInfo
+	if pm, err := getObj(ctx, "/api/getPinMappings"); err == nil {
+		for i := 0; i < 30; i++ {
+			v, ok := pm[fmt.Sprintf("pin%02d", i)]
+			if !ok {
+				continue
+			}
+			m, _ := v.(obj)
+			act, _ := m["action"].(float64)
+			if act == 0 || act == -5 || act == -10 { // addon-owned, reserved, or unset
+				continue
+			}
+			name := gpioActionNames[int(act)]
+			if name == "" {
+				name = "assigned"
+			}
+			pins = append(pins, PinInfo{Pin: i, Action: name})
+		}
+	}
 	return &DisplayData{
 		Supported: supported,
 		ElementsA: sortedElems(lr.DisplayLayouts.ButtonLayout, "A"),
 		ElementsB: sortedElems(lr.DisplayLayouts.ButtonLayoutRight, "B"),
+		Pins:      pins,
 	}, nil
 }
 
