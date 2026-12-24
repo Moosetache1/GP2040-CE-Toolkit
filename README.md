@@ -10,7 +10,7 @@ The code, tests and this guide were written by Claude, Anthropic's AI model. Mus
 
 ## Download
 
-Grab [`GP2040-CE Desktop.exe`](dist/GP2040-CE%20Desktop.exe) from the `dist` folder above — that's the only file you need. No Python, no build step. (This repo is currently private, so only you can open that link until you make it public.)
+Grab [`GP2040-CE Desktop.exe`](dist/GP2040-CE%20Desktop.exe) from the `dist` folder above, or from the [releases page](https://github.com/Moosetache1/gp2040ce-desktop/releases) — that's the only file you need. No Python, no build step.
 
 ## Use it
 
@@ -58,3 +58,7 @@ python3 test/simulated_controller.py
 ```
 
 `test/real_configurator.py` checks restore and layouts against real configurator pages. You supply the pages and a backup file.
+
+## Support
+
+If this app saved you some time, you're welcome to buy me a coffee: [paypal.me/MusaCekic](https://paypal.me/MusaCekic). Never required, always appreciated.
