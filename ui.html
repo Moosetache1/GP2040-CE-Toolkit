@@ -20,6 +20,7 @@ ol{padding-left:22px;margin:0}li{margin:6px 0}details{padding:12px 20px}summary{
 kbd{font:inherit;font-weight:600;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 7px;background:var(--head)}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 Menlo,Consolas,monospace;max-height:320px;overflow:auto;margin:12px 0 4px}select{font:inherit;padding:8px;border-radius:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);max-width:100%}label.c{display:flex;gap:8px;align-items:center}input[type=checkbox]{accent-color:var(--pink);width:16px;height:16px}
 .dispshape{cursor:grab;fill:#0a0a0a;stroke:#9a9a9a;stroke-width:.6}.dispshape.sel{stroke:var(--pink);stroke-width:1}.dispshape:active{cursor:grabbing}.disphandle{fill:var(--pink);cursor:nwse-resize}.dispfixed{fill:none;stroke:#555;stroke-width:.5;stroke-dasharray:1,1}.displbl{fill:#ddd;font-size:4px;pointer-events:none;font-family:inherit}
+.dispgroupbox{fill:#4af2;stroke:#4af;stroke-width:.6;stroke-dasharray:2,1;cursor:move}.dispgrouphandle{fill:#4af;cursor:nwse-resize}
 #dispProps{min-width:220px;flex:1 1 220px}
 </style>
 <nav id="bar"><img src="/_app/icon.svg" alt="" width="34" height="34"><b>GP2040-CE Toolkit</b><button id="tc">Configurator</button><button id="ts">Backups &amp; Layouts</button><button id="td">Screen Layout</button><button id="tu">Firmware Updates<span id="new" hidden>New</span></button></nav>
@@ -36,15 +37,28 @@ const btn=(d,t,go,off)=>`<button data-do="${d}" class="btn ${go?'go':''}" ${off?
 const how='<ol><li>Unplug the controller.</li><li>Hold <kbd>Start</kbd> and plug it back in.</li><li>Keep holding for two seconds, then let go.</li></ol>';
 const like=(a,b)=>{a=a.toLowerCase();b=b.toLowerCase();const h='haute42cosmox';return a==b||(a==h&&b.startsWith(h))||(b==h&&a.startsWith(h))};
 let ask='';
-function saved(s){const b=s.board,off=x=>!b||!like(x.board,b.boardConfig),why=x=>b&&off(x)?`<br><span class="dim">For ${e(x.board)}</span>`:'';
+function saved(s){const b=s.board,off=x=>!b||!like(x.board,b.boardConfig);
  const note=s.notice?`<p class="note good">${e(s.notice)}</p>`:'';
- const list=(xs,kind)=>`<ul class="list">${xs.map(x=>{const k=kind+x.id,q=ask==k;return `<li><div><strong>${e(x.name)}</strong><br><span class="dim">${kind=='b'?e(x.board)+', firmware '+e(x.version):'Saved '+e(x.when)}</span>${kind=='l'?why(x):''}</div><div class="acts">${q?`<span>${kind=='b'?'Replace the settings on your controller?':'Delete this layout?'}</span><button class="btn go" data-do="${kind=='b'?'restore':'layoutdelete'}" data-id="${e(x.id)}">${kind=='b'?'Yes, restore':'Yes, delete'}</button><button class="btn" data-ask="">No</button>`:kind=='b'?`<button class="btn" data-ask="${e(k)}" ${off(x)?'disabled':''}>Restore</button>`:`<button class="btn go" data-do="layoutuse" data-id="${e(x.id)}" ${off(x)?'disabled':''}>Use</button><button class="btn" data-ask="${e(k)}">Delete</button>`}</div></li>`}).join('')}</ul>`;
+ // Backups get a second, narrower "Screen layout only" button (its own ask-key, 'd'+k,
+ // so it doesn't collide with the full Restore confirm) - it posts straight to the
+ // controller instead of going through the configurator's own restore page, so it still
+ // works if that page's layout ever changes under the full restore's automation.
+ const list=(xs,kind)=>`<ul class="list">${xs.map(x=>{const k=kind+x.id,q=ask==k,kd='d'+k,qd=ask==kd,kx='x'+k,qx=ask==kx;
+  let acts;
+  if(q)acts=`<span>Replace the settings on your controller?</span><label class="dim" style="display:block"><input type="checkbox" id="skipBackup"> Skip the safety backup (I already have a recent one)</label><button class="btn go" data-do="restore" data-id="${e(x.id)}">Yes, restore</button><button class="btn" data-ask="">No</button>`;
+  else if(qd)acts=`<span>Replace just the screen layout and its settings?</span><button class="btn go" data-do="restoredisplay" data-id="${e(x.id)}">Yes, screen layout only</button><button class="btn" data-ask="">No</button>`;
+  else if(qx)acts=`<span>Delete this backup? This can't be undone.</span><button class="btn go" data-do="deletebackup" data-id="${e(x.id)}">Yes, delete it</button><button class="btn" data-ask="">No</button>`;
+  else acts=`<button class="btn" data-ask="${e(k)}" ${off(x)?'disabled':''}>Restore</button><button class="btn" data-ask="${e(kd)}" ${off(x)?'disabled':''}>Screen layout only</button><button class="btn" data-ask="${e(kx)}">Delete</button>`;
+  return `<li><div><strong>${e(x.name)}</strong><br><span class="dim">${e(x.board)}, firmware ${e(x.version)}</span></div><div class="acts">${acts}</div></li>`}).join('')}</ul>`;
  return `${note}${b?'':`<p class="note warn">Unplug your controller, hold Start, and plug it back in to use these.</p>`}
- <h2>Button layouts</h2><p class="dim">Save the buttons you have now, then switch between layouts. A layout holds your button mapping and profiles.</p>
- <form id="lf" class="row"><input id="ln" maxlength="40" placeholder="Name, such as Street Fighter" aria-label="Layout name" autocomplete="off" ${b?'':'disabled'}><button class="btn" ${b?'':'disabled'}>Save current buttons</button></form>${s.layouts?.length?list(s.layouts,'l'):'<p class="dim gap">No layouts yet.</p>'}
  <h2 class="gap">Backups</h2><p class="dim">A backup holds all your settings. Restoring saves your current settings first, so you can always go back.</p><div class="row">${btn('backup','Back up now',0,!b)}${btn('folder','Open folder')}</div>${s.backups?.length?list(s.backups,'b'):'<p class="dim gap">No backups yet.</p>'}`}
+// Reads the OS's own view of the controller as a plain HID gamepad (separate from the
+// configurator connection above, which only exists while holding Start) - so this tab checks
+// wiring, not settings. The "standard" mapping is the one shape the Gamepad API spec pins
+// down across browsers, so only then do we show familiar Xbox-style names; any other mapping
+// (DirectInput, PS-style, raw HID) gets plain numbered tiles instead of a guessed label.
 function view(s){const b=s.board,t=s.target;
- if(s.phase=='restoring')return `<h2>${e(s.step)}</h2><p class="dim">Keep the controller plugged in and this window open.</p><div class="bar" role="progressbar" aria-valuenow="${s.percent}"><i style="width:${s.percent}%"></i></div>`;
+ if(s.phase=='restoring')return `<h2>${e(s.step)}</h2><p class="dim">Keep the controller plugged in and this window open. This can take up to about a minute; if the configurator's restore page can't be driven automatically on your firmware, it will say so here rather than hang silently.</p><div class="bar" role="progressbar" aria-valuenow="${s.percent}"><i style="width:${s.percent}%"></i></div>`;
  if(s.phase=='preparing'||s.phase=='flashing'){const wait=s.step.startsWith('Unplug');
   return `<h2>${e(s.step)}</h2><p class="dim">${s.phase=='preparing'?(/^(Switching|Checking)/.test(s.step)?'This takes a few seconds.':'Nothing on your controller changes during this part.'):wait?'I will carry on by myself once it appears.':'This takes under a minute.'}</p>${wait?'':`<div class="bar" role="progressbar" aria-valuenow="${s.percent}"><i style="width:${s.percent}%"></i></div>`}${/^(Writing|Switching|Checking|Saving your)/.test(s.step)?'':`<div class="row">${btn('cancel','Stop')}</div>`}`}
  if(s.phase=='ready')return `<h2>Backed up and ready to update</h2>${s.warning?`<p class="note warn">${e(s.warning)}</p>`:''}${t&&t.big?'<p class="note warn">This is a big version jump. Read the release notes below before you continue.</p>':''}<p>Keep the controller plugged in. It restarts into flash mode by itself.</p><dl><dt>Going from</dt><dd>${e(s.backup.version)}</dd><dt>Going to</dt><dd>${e(t?t.tag:'')}</dd><dt>Backup</dt><dd>${e(s.backup.dir)}</dd></dl><div class="row">${btn('flash','Update now',1)}${btn('folder','Open backup')}${btn('cancel','Not now')}</div>`;
@@ -94,6 +108,66 @@ async function feed(){try{
    if(!box||!got.some(x=>x.name.includes('getAddonsOptions'))||w.performance.now()-Math.max(...got.map(x=>x.responseEnd))<1200)continue;
    const dt=new w.DataTransfer();dt.items.add(new w.File([text],'settings.gp2040',{type:'application/json'}));box.files=dt.files;box.dispatchEvent(new w.Event('change',{bubbles:true}));return}
  }catch{act('restorefail')}}
+// Reads the real "start from a preset" names and numeric IDs straight out of the embedded
+// configurator's own Display Configuration page, instead of keeping a guessed list in this
+// app that can drift from what a given firmware version actually has. The iframe is hidden
+// whenever the Screen Layout tab is the one showing, so this happens out of sight; if
+// anything about the page isn't where expected, it just leaves the picker empty rather than
+// risk mislabeled entries. Runs at most once per connected board/firmware combination.
+let presetsA=null,presetsB=null,presetsHarvesting=false,presetsFor='',presetsTries=0,presetsNextTry=0;
+// Waits up to `ms` for `fn()` to return something truthy, checking every 100ms, instead of
+// a single fixed delay - a real board can be slower to respond right after a Save/Reload/
+// Auto-fit, and a fixed nap() that's too short looks identical to total failure from here.
+async function presetsWait(fn,ms){const end=Date.now()+ms;while(Date.now()<end){try{const r=fn();if(r)return r}catch{}await nap(100)}try{return fn()}catch{return null}}
+async function harvestPresets(){
+ const id=S.board?S.board.boardConfig+S.board.version:'';
+ if(!id||presetsHarvesting||presetsFor==id||tab!='display')return;
+ if(presetsNextTry&&Date.now()<presetsNextTry)return;
+ presetsHarvesting=true;
+ let ok=false;
+ try{
+  let d=frame.contentDocument;
+  if(!d||d.URL=='about:blank'){frame.src='/';d=await presetsWait(()=>{const x=frame.contentDocument;return x&&x.URL!='about:blank'?x:null},1500)}
+  if(!d||d.URL=='about:blank')throw 0;
+  // fw-saved/fw-updates are the "Backups & Layouts"/"Firmware Updates" links this app itself
+  // injects into the configurator's own nav (see join() above) - "Backups & Layouts" contains
+  // the word "Layout" too, so it has to be excluded here or it gets clicked by mistake instead
+  // of the real sub-tab, landing on the wrong page entirely.
+  const ours=a=>a.id=='fw-saved'||a.id=='fw-updates';
+  const nav=await presetsWait(()=>frame.contentDocument&&frame.contentDocument.querySelector('.nav-menu'),1000);
+  if(!nav)throw 0;
+  // The real configurator keeps "Display Configuration" inside a "Configuration" dropdown menu
+  // that isn't even in the page until its toggle is opened, so that has to happen first.
+  d=frame.contentDocument;
+  let link=d.querySelector('a[href="/display-config"]');
+  if(!link){
+   const toggle=[...nav.querySelectorAll('a,button')].find(a=>!ours(a)&&/^configuration$/i.test((a.textContent||'').trim()));
+   if(toggle){toggle.click();link=await presetsWait(()=>frame.contentDocument&&frame.contentDocument.querySelector('a[href="/display-config"]'),1200)}
+  }
+  if(!link)link=[...nav.querySelectorAll('a,button')].find(a=>!ours(a)&&/display/i.test(a.textContent||''));
+  if(!link)throw 0;
+  link.click();
+  let selA=await presetsWait(()=>frame.contentDocument&&frame.contentDocument.querySelector('select[name="buttonLayout"]'),1500);
+  d=frame.contentDocument;if(!d)throw 0;
+  // Some firmware builds only render this tab's own select once its sub-tab is clicked, so try
+  // that too if the select still isn't there - harmless no-op when it's already visible.
+  if(!selA){
+   const subTab=[...d.querySelectorAll('a,button,[role=tab]')].find(a=>!ours(a)&&/layout/i.test(a.textContent||''));
+   if(subTab){subTab.click();selA=await presetsWait(()=>frame.contentDocument&&frame.contentDocument.querySelector('select[name="buttonLayout"]'),1200);d=frame.contentDocument}
+  }
+  if(!d||!selA)throw 0;
+  const selB=d.querySelector('select[name="buttonLayoutRight"]');
+  if(!selB)throw 0;
+  const grab=sel=>[...sel.options].map(o=>({id:+o.value,name:(o.textContent||'').trim()})).filter(o=>Number.isFinite(o.id)&&!/custom/i.test(o.name));
+  const a=grab(selA),b=grab(selB);
+  if(a.length&&b.length){presetsA=a;presetsB=b;ok=true}
+ }catch{}
+ presetsHarvesting=false;
+ // A failed attempt doesn't permanently lock in "Not available" - it backs off and tries again
+ // a few times first, since a real board can just be slow (busy right after Save/Reload), not
+ // actually lacking the feature. Only settles on "Not available" after several misses.
+ if(ok||++presetsTries>=5)presetsFor=id;else presetsNextTry=Date.now()+1500;
+ loaded='';draw()}
 function draw(){const b=S.board,busy=['preparing','flashing','ready','done','restoring'].includes(S.phase);
  if(S.phase=='restoring'){if(!feeding){feeding=true;feed()}}else if(feeding){feeding=false;loaded=''}
  const id=b?b.boardConfig+b.version:'';
@@ -106,17 +180,19 @@ function draw(){const b=S.board,busy=['preparing','flashing','ready','done','res
  const h=view(S);if(h!=last){const n=$('ln'),v=n?.value,f=document.activeElement==n&&n;$('main').innerHTML=last=h;if(v&&$('ln')&&!S.notice){$('ln').value=v;if(f)$('ln').focus()}}
  $('beta').checked=S.beta;$('beta').disabled=!['idle','done'].includes(S.phase);$('err').hidden=!S.error;$('err').textContent=S.error;$('log').textContent=S.log?.join('\n')||'';
  const t=S.target;$('nd').hidden=!t||!t.notes||tab=='saved'||tab=='display';if(t){$('nt').textContent='Release notes for '+t.tag;if($('notes').textContent!=t.notes)$('notes').textContent=t.notes}theme();dispSync()}
-document.onclick=async x=>{const d=x.target.dataset?.do;if(d=='prepareversion'){ask='';await act('prepareversion',{board:vmodel,tag:verSel});return}if(d){ask='';await act(d,{board:model,id:x.target.dataset.id})}if(x.target.dataset?.ask!==undefined){ask=x.target.dataset.ask;draw()}if(x.target.id=='ts')show('saved');if(x.target.id=='tc')show('config');if(x.target.id=='tu')show('update');if(x.target.id=='td')show('display');
+document.onclick=async x=>{const d=x.target.dataset?.do;if(d=='prepareversion'){ask='';await act('prepareversion',{board:vmodel,tag:verSel});return}if(d=='restore'){ask='';await act('restore',{board:model,id:x.target.dataset.id,skip:document.getElementById('skipBackup')?.checked?'1':''});return}if(d){ask='';await act(d,{board:model,id:x.target.dataset.id})}if(x.target.dataset?.ask!==undefined){ask=x.target.dataset.ask;draw()}if(x.target.id=='ts')show('saved');if(x.target.id=='tc')show('config');if(x.target.id=='tu')show('update');if(x.target.id=='td')show('display');
  if(x.target.id=='restore'){await act('reset');show('saved')}
- if(x.target.id=='dispReload'){const svg=$('dispSvg');if(svg){svg.dataset.src='';svg.dataset.loaded=''}dispA=[];dispB=[];dispSel=null;$('dispLoading').hidden=false;$('dispStage').hidden=true;await act('displayload')}
+ if(x.target.id=='dispReload'){const svg=$('dispSvg');if(svg){svg.dataset.src='';svg.dataset.loaded=''}dispA=[];dispB=[];dispSel=null;dispGroup=null;$('dispLoading').hidden=false;$('dispStage').hidden=true;await act('displayload')}
  if(x.target.id=='dispAdd'){const id='n'+Date.now();const side=dispLastSide||'A';const list=side=='A'?dispA:dispB;
   let x1=dispLastX,y1=dispLastY;for(let i=0;i<8&&list.some(z=>Math.abs(z.x1-x1)<8&&Math.abs(z.y1-y1)<8);i++){x1+=8;y1+=8}
   x1=Math.max(4,Math.min(DISP_W-4,x1));y1=Math.max(4,Math.min(DISP_H-4,y1));
-  const el={id,side,type:2,x1,y1,x2:5,y2:5,stroke:1,fill:1,value:1,shape:0,angleStart:0,angleEnd:0,closed:0};list.push(el);dispSel=id;renderDisp()}
+  const el={id,side,type:2,x1,y1,x2:5,y2:5,stroke:1,fill:1,value:1,shape:0,angleStart:0,angleEnd:0,closed:0};list.push(el);dispSel=id;dispGroup=null;renderDisp()}
+ if(x.target.id=='dispAutoFit')dispAutoFit();
+ if(x.target.id=='dispGroupBtn')dispGroupToggle();
  if(x.target.id=='dispSave')await act('displaysave',{elementsA:dispA,elementsB:dispB});
+ if(x.target.id=='dispUsePreset'){const a=$('dispPresetA'),b=$('dispPresetB');if(!a||!b)return;const svg=$('dispSvg');if(svg)svg.dataset.src='';dispWantGroup=true;await act('displaypreset',{presetA:+a.value,presetB:+b.value})}
  if(x.target.id=='dispGoUpdate')show('update');
  if(x.target.id=='dpRemove'&&dispSel){dispA=dispA.filter(z=>z.id!=dispSel);dispB=dispB.filter(z=>z.id!=dispSel);dispSel=null;renderDisp()}};
-document.onsubmit=async x=>{x.preventDefault();if(x.target.id=='lf'){const n=$('ln').value;await act('layoutsave',{name:n})}};
 document.onchange=x=>{if(x.target.id=='beta')act('beta',{on:x.target.checked});if(x.target.id=='model'){model=x.target.value;draw()}if(x.target.id=='ver'){verSel=x.target.value;draw()}if(x.target.id=='vmodel'){vmodel=x.target.value;draw()}
  if(x.target.id=='dispLabelStyle'){try{localStorage.setItem('buttonLabelType',x.target.value)}catch{}renderDisp()}
  if(x.target.id=='dpVal'&&dispSel){const el=dispFind(dispSel);if(el){const[ty,v]=x.target.value.split(',').map(Number);el.type=ty;el.value=v;renderDisp()}}
@@ -127,7 +203,7 @@ document.onchange=x=>{if(x.target.id=='beta')act('beta',{on:x.target.checked});i
 const es=new EventSource('/_app/events');es.onmessage=m=>{S=JSON.parse(m.data);draw()};es.onerror=()=>{$('err').textContent='The app stopped. Close this window and open it again.';$('err').hidden=false;$('panel').hidden=false;frame.hidden=true;$('bar').hidden=false};
 
 // ---- Screen layout editor (OLED button-layout drag/resize) ----
-const DISP_W=128,DISP_H=64,DISP_SCALE=3;
+const DISP_W=128,DISP_H=64,DISP_SCALE=5;
 // Button names by label style, matching GP2040-CE's own configurator (Settings > Button Labels).
 // Shared with it via the same localStorage key, since the configurator iframe and this page
 // are served from the same origin.
@@ -149,16 +225,86 @@ const MASKS=[['Up','3,1'],['Down','3,2'],['Left','3,4'],['Right','3,8'],
  ['S1','2,256'],['S2','2,512'],['L3','2,1024'],['R3','2,2048'],['A1','2,4096'],['A2','2,8192'],['A3','2,16384'],['A4','2,32768']];
 const dispStyleKey=()=>{let t='gp2040';try{t=localStorage.getItem('buttonLabelType')||'gp2040'}catch{}return BUTTONS[t]?t:'gp2040'};
 const curStyle=()=>BUTTONS[dispStyleKey()];
-const styleLabel=k=>{if(k=='Up'||k=='Down'||k=='Left'||k=='Right')return k;const s=curStyle()[k];return s&&s!='-'&&s!=k?`${s} (${k})`:k};
-const maskLabel=(ty,v)=>{if(ty==4)return 'GPIO '+v;if(ty==9)return 'HE '+v;const m=MASKS.find(([,tv])=>tv==ty+','+v);return m?styleLabel(m[0]):(ty==3?'Dir ':'Btn ')+v};
+// bare=true gives the clean style-only name (for on-canvas labels, where showing both
+// names at once is what read as "mixed up"); the dropdown below still shows "Cross (B1)"
+// so picking by the raw GP2040 name still works.
+const styleLabel=(k,bare)=>{if(k=='Up'||k=='Down'||k=='Left'||k=='Right')return k;const s=curStyle()[k];if(!s||s=='-')return k;return bare?s:(s!=k?`${s} (${k})`:k)};
+// A GPIO-pin element has no button mask of its own - it just watches whatever is wired to
+// that pin. If the pin mapping already assigns that pin to a named button (L3, S1, ...),
+// show that button's style-translated name instead of the bare pin number, the same way a
+// real button element does; only fall back to "GPIO n" when the pin isn't a known button.
+const pinAction=v=>{const pins=(S.display&&S.display.pins)||[];const p=pins.find(x=>x.pin==v);return p&&p.action&&p.action!='assigned'?p.action:''};
+const maskLabel=(ty,v)=>{if(ty==4){const a=pinAction(v);return a?styleLabel(a,true):'GPIO '+v}if(ty==9)return 'HE '+v;const m=MASKS.find(([,tv])=>tv==ty+','+v);return m?styleLabel(m[0],true):(ty==3?'Dir ':'Btn ')+v};
 let dispA=[],dispB=[],dispSel=null,dispDrag=null,dispLastSide='A',dispLastX=32,dispLastY=32;
 const dispEditable=el=>[2,3,4,9].includes(el.type)&&[0,1,5].includes(el.shape);
 const dispFind=id=>dispA.find(x=>x.id==id)||dispB.find(x=>x.id==id);
+// Auto-fit: a plain zoom, like zooming in on a photo. Every editable button on BOTH sides
+// grows by the same factor, around the group's own current center - not recentered into
+// the middle, so nothing moves or rearranges - and it keeps growing until some edge of it
+// would reach the edge of the screen, then stops there. This matches Move/resize together
+// (same combined box, same math), so it can grow a layout back out even after a manual
+// resize has pushed something past the midline - treating that as "already at its own
+// half's edge" and refusing to grow at all was the bug: one crossed-over button froze
+// growth for everything, on both sides, even where there was plenty of room.
+// Fixed screen art (dispEditable==false) is left alone and doesn't count toward the box.
+function dispBBox(list){
+ const els=list.filter(dispEditable);if(!els.length)return null;
+ let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+ els.forEach(el=>{
+  if(el.shape==0){minX=Math.min(minX,el.x1-el.x2);maxX=Math.max(maxX,el.x1+el.x2);minY=Math.min(minY,el.y1-el.x2);maxY=Math.max(maxY,el.y1+el.x2)}
+  else{minX=Math.min(minX,el.x1,el.x2);maxX=Math.max(maxX,el.x1,el.x2);minY=Math.min(minY,el.y1,el.y2);maxY=Math.max(maxY,el.y1,el.y2)}});
+ if(!(maxX>minX)||!(maxY>minY))return null;
+ return{minX,minY,maxX,maxY,w:maxX-minX,h:maxY-minY,cx:(minX+maxX)/2,cy:(minY+maxY)/2};
+}
+// How far the group's own center already sits from each edge, versus how far its own
+// bounding box already reaches toward that same edge - the smallest ratio across all four
+// edges is as far as a zoom can grow before it touches the nearest one. Shared with the
+// Move/resize together drag below, which caps a manual resize the same way.
+const dispGrow=(c,lo,hi,mn,mx)=>Math.min(mn<c?(c-lo)/(c-mn):Infinity,mx>c?(hi-c)/(mx-c):Infinity);
+function dispAutoFit(){dispGroup=null;
+ const list=dispA.concat(dispB),bbox=dispBBox(list);if(!bbox){renderDisp();return}
+ const m=2,x0=m,x1=DISP_W-m,y0=m,y1=DISP_H-m;
+ const scale=Math.max(1,Math.min(dispGrow(bbox.cx,x0,x1,bbox.minX,bbox.maxX),dispGrow(bbox.cy,y0,y1,bbox.minY,bbox.maxY)));
+ list.filter(dispEditable).forEach(el=>{
+  el.x1=Math.round(bbox.cx+(el.x1-bbox.cx)*scale);el.y1=Math.round(bbox.cy+(el.y1-bbox.cy)*scale);
+  if(el.shape==0)el.x2=Math.max(1,Math.round(el.x2*scale));
+  else{el.x2=Math.round(bbox.cx+(el.x2-bbox.cx)*scale);el.y2=Math.round(bbox.cy+(el.y2-bbox.cy)*scale)}});
+ renderDisp()}
+// Group mode: every loaded button on BOTH sides becomes one unit you can drag to move or
+// drag a corner handle to resize, together - the whole picture at once, not one side at a
+// time (each side's elements still keep their own "side" field, so Save still sends the
+// left half and right half separately; only the on-screen handling treats them as one).
+// A fresh snapshot of each element's own starting position is kept so a drag always measures
+// from where the group began, not from whatever the last drag step left it at (no drift).
+let dispGroup=null,dispGroupDrag=null,dispWantGroup=false;
+function dispGroupSnap(){
+ const list=dispA.concat(dispB),bbox=dispBBox(list);if(!bbox)return null;
+ return{bbox,els:list.filter(dispEditable).map(el=>({el,x1:el.x1,y1:el.y1,x2:el.x2,y2:el.y2}))};
+}
+// The button's own label is set here directly, not through the big HTML template - that
+// template only gets re-painted when something else about the page changes, which would
+// otherwise silently recreate the (empty) SVG mid-edit and throw away whatever was just
+// dragged, since dispSync() would then see a "new" element and reload straight from the
+// controller's last-saved data over it.
+function dispGroupRefresh(){const btn=$('dispGroupBtn');if(!btn)return;btn.textContent=dispGroup?'Done moving/resizing':'Move/resize together';btn.classList.toggle('go',!!dispGroup)}
+function dispGroupOn(){dispSel=null;dispGroup=dispGroupSnap();renderDisp();dispGroupRefresh()}
+function dispGroupOff(){dispGroup=null;renderDisp();dispGroupRefresh()}
+function dispGroupToggle(){if(dispGroup)dispGroupOff();else dispGroupOn()}
+// dispGrow (defined above, by Auto-fit) caps this drag the same way - it stops the whole
+// group from being pushed off the screen, same safety, but the user drives the exact amount
+// instead of it being decided for them. Moving and resizing the combined group can cross the
+// midline on purpose (that's the point of doing both sides at once), so the only real edge
+// left to respect is the screen itself.
 const dispPt=(svg,cx,cy)=>{const p=svg.createSVGPoint();p.x=cx;p.y=cy;return p.matrixTransform(svg.getScreenCTM().inverse())};
 function dispShell(){return `<p class="dim">Drag a button to move it, drag its pink handle to resize, or add a new one. Nothing changes on your controller until you click Save.</p>
 <div id="dispUnsupported" class="note warn" hidden>This needs GP2040-CE firmware v0.8.0 or newer. <button class="lk" id="dispGoUpdate">Check for an update</button></div>
 <div id="dispEditor">
-<div class="row" style="margin-top:0;align-items:center"><button class="btn" id="dispReload">Reload from controller</button><button class="btn" id="dispAdd">Add a button</button><button class="btn go" id="dispSave">Save to controller</button>
+<div class="row" style="margin-top:0;align-items:center">
+<label>Start from a preset <select id="dispPresetA"></select></label>
+<label><select id="dispPresetB"></select></label>
+<button class="btn" id="dispUsePreset">Use preset</button>
+</div>
+<div class="row" style="align-items:center"><button class="btn" id="dispReload">Reload from controller</button><button class="btn" id="dispAdd">Add a button</button><button class="btn" id="dispAutoFit">Auto-fit layout</button><button class="btn" id="dispGroupBtn">Move/resize together</button><button class="btn go" id="dispSave">Save to controller</button>
 <label style="margin-left:auto">Button labels <select id="dispLabelStyle">${Object.entries(BUTTONS).map(([k,v])=>`<option value="${k}" ${k==dispStyleKey()?'selected':''}>${v.label}</option>`).join('')}</select></label></div>
 <p id="dispMsg" class="note good" hidden></p>
 <p id="dispLoading" class="dim">Loading your screen…</p>
@@ -176,12 +322,27 @@ function dispRenderOne(svg,el){const ns='http://www.w3.org/2000/svg';
  else{const x=Math.min(el.x1,el.x2),y=Math.min(el.y1,el.y2),w=Math.abs(el.x2-el.x1)||1,h=Math.abs(el.y2-el.y1)||1;
   shape=document.createElementNS(ns,'rect');shape.setAttribute('x',x);shape.setAttribute('y',y);shape.setAttribute('width',w);shape.setAttribute('height',h);
   if(el.shape==5)shape.setAttribute('rx',Math.min(w,h)/2);hx=el.x2;hy=el.y2}
- shape.setAttribute('class','dispshape'+(dispSel==el.id?' sel':''));shape.dataset.id=el.id;g.appendChild(shape);
- const handle=document.createElementNS(ns,'circle');handle.setAttribute('cx',hx);handle.setAttribute('cy',hy);handle.setAttribute('r',2.2);handle.setAttribute('class','disphandle');handle.dataset.id=el.id;handle.dataset.h='1';g.appendChild(handle);
- const lbl=document.createElementNS(ns,'text');lbl.setAttribute('x',el.x1);lbl.setAttribute('y',el.shape==0?el.y1-el.x2-1.5:Math.min(el.y1,el.y2)-1.5);lbl.setAttribute('text-anchor','middle');lbl.setAttribute('class','displbl');lbl.textContent=maskLabel(el.type,el.value);g.appendChild(lbl)}
+ const sel=dispSel==el.id;shape.setAttribute('class','dispshape'+(sel?' sel':''));shape.dataset.id=el.id;g.appendChild(shape);
+ // A resize handle on every button at once is what made this screen hard to read once
+ // buttons sit close together - the dots ran together with the spacing between them. Same
+ // fix as the label below: only the selected button's handle shows, and it's smaller too.
+ if(sel){const handle=document.createElementNS(ns,'circle');handle.setAttribute('cx',hx);handle.setAttribute('cy',hy);handle.setAttribute('r',1.4);handle.setAttribute('class','disphandle');handle.dataset.id=el.id;handle.dataset.h='1';g.appendChild(handle)}
+ // Showing every button's label at once is what made this screen look cluttered - only the
+ // selected one gets a floating label now. Others still show their name in the side panel on hover.
+ if(sel){const lbl=document.createElementNS(ns,'text');lbl.setAttribute('x',el.x1);lbl.setAttribute('y',el.shape==0?el.y1-el.x2-1.5:Math.min(el.y1,el.y2)-1.5);lbl.setAttribute('text-anchor','middle');lbl.setAttribute('class','displbl');lbl.textContent=maskLabel(el.type,el.value);g.appendChild(lbl)}
+ else shape.appendChild(Object.assign(document.createElementNS(ns,'title'),{textContent:maskLabel(el.type,el.value)}))}
 function renderDisp(){const svg=$('dispSvg');if(!svg)return;
  [...svg.querySelectorAll('g')].forEach(g=>g.remove());
  dispA.concat(dispB).forEach(el=>dispRenderOne(svg,el));
+ if(dispGroup){
+  const b=dispGroup.bbox,ns='http://www.w3.org/2000/svg';
+  const g=document.createElementNS(ns,'g');g.dataset.grpWrap='1';
+  const rect=document.createElementNS(ns,'rect');rect.setAttribute('x',b.minX);rect.setAttribute('y',b.minY);
+  rect.setAttribute('width',Math.max(b.maxX-b.minX,1));rect.setAttribute('height',Math.max(b.maxY-b.minY,1));
+  rect.setAttribute('class','dispgroupbox');rect.dataset.grp='1';g.appendChild(rect);
+  const h=document.createElementNS(ns,'circle');h.setAttribute('cx',b.maxX);h.setAttribute('cy',b.maxY);h.setAttribute('r',2.6);
+  h.setAttribute('class','dispgrouphandle');h.dataset.grp='1';h.dataset.grpH='1';g.appendChild(h);
+  svg.appendChild(g)}
  showProps(dispSel?dispFind(dispSel):null)}
 function showProps(el){const p=$('dispProps');if(!p)return;
  if(!el){p.innerHTML='<p class="dim">Click a button on the screen to edit it.</p>';return}
@@ -197,12 +358,33 @@ function wireDisp(){
  document.addEventListener('pointerdown',ev=>{const svg=$('dispSvg');if(!svg)return;
   if(ev.target==svg){const pt=dispPt(svg,ev.clientX,ev.clientY);dispLastSide=pt.x<64?'A':'B';dispLastX=Math.round(pt.x);dispLastY=Math.round(pt.y);dispSel=null;showProps(null);renderDisp();return}
   if(!svg.contains(ev.target))return;
+  if(ev.target.dataset?.grp){if(!dispGroup)return;const pt=dispPt(svg,ev.clientX,ev.clientY);
+   dispGroupDrag={mode:ev.target.dataset.grpH?'resize':'move',sx:pt.x,sy:pt.y,info:dispGroup};ev.preventDefault();return}
+  if(dispGroup)return; // the whole layout is one unit right now - leave individual buttons alone until Done
   const id=ev.target.dataset?.id;if(!id)return;const el=dispFind(id);if(!el||!dispEditable(el))return;
   dispSel=id;showProps(el);renderDisp();
   const pt=dispPt(svg,ev.clientX,ev.clientY);
   dispDrag={id,mode:ev.target.dataset.h?'resize':'move',sx:pt.x,sy:pt.y,ox1:el.x1,oy1:el.y1,ox2:el.x2,oy2:el.y2};
   ev.preventDefault()});
- document.addEventListener('pointermove',ev=>{if(!dispDrag)return;const svg=$('dispSvg');if(!svg)return;
+ document.addEventListener('pointermove',ev=>{
+  if(dispGroupDrag){const svg=$('dispSvg');if(!svg)return;
+   const pt=dispPt(svg,ev.clientX,ev.clientY);const{mode,sx,sy,info}=dispGroupDrag,b=info.bbox;
+   const x0=0,x1=DISP_W,y0=0,y1=DISP_H; // the whole screen - the group can cross the midline on purpose
+   if(mode=='move'){
+    let dx=pt.x-sx,dy=pt.y-sy;
+    dx=Math.max(x0-b.minX,Math.min(x1-b.maxX,dx));dy=Math.max(y0-b.minY,Math.min(y1-b.maxY,dy));
+    info.els.forEach(s=>{s.el.x1=Math.round(s.x1+dx);s.el.y1=Math.round(s.y1+dy);
+     if(s.el.shape!=0){s.el.x2=Math.round(s.x2+dx);s.el.y2=Math.round(s.y2+dy)}})
+   }else{
+    const dist0=Math.hypot(b.maxX-b.cx,b.maxY-b.cy)||1,dist1=Math.hypot(pt.x-b.cx,pt.y-b.cy);
+    const maxScale=Math.min(dispGrow(b.cx,x0,x1,b.minX,b.maxX),dispGrow(b.cy,y0,y1,b.minY,b.maxY));
+    const scale=Math.max(.1,Math.min(dist1/dist0,maxScale));
+    info.els.forEach(s=>{s.el.x1=Math.round(b.cx+(s.x1-b.cx)*scale);s.el.y1=Math.round(b.cy+(s.y1-b.cy)*scale);
+     if(s.el.shape==0)s.el.x2=Math.max(1,Math.round(s.x2*scale));
+     else{s.el.x2=Math.round(b.cx+(s.x2-b.cx)*scale);s.el.y2=Math.round(b.cy+(s.y2-b.cy)*scale)}})
+   }
+   renderDisp();return}
+  if(!dispDrag)return;const svg=$('dispSvg');if(!svg)return;
   const pt=dispPt(svg,ev.clientX,ev.clientY);const el=dispFind(dispDrag.id);if(!el)return;
   const dx=pt.x-dispDrag.sx,dy=pt.y-dispDrag.sy,clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   if(dispDrag.mode=='move'){el.x1=clamp(Math.round(dispDrag.ox1+dx),0,DISP_W-1);el.y1=clamp(Math.round(dispDrag.oy1+dy),0,DISP_H-1);
@@ -210,16 +392,30 @@ function wireDisp(){
   else if(el.shape==0)el.x2=clamp(Math.round(Math.hypot(pt.x-el.x1,pt.y-el.y1)),1,60);
   else{el.x2=clamp(Math.round(dispDrag.ox2+dx),0,255);el.y2=clamp(Math.round(dispDrag.oy2+dy),0,255)}
   dispRenderOne(svg,el)});
- document.addEventListener('pointerup',()=>{dispDrag=null})}
+ document.addEventListener('pointerup',()=>{dispDrag=null;
+  // Re-snapshot where the group actually ended up, so the NEXT separate drag (say, a resize
+  // after a move) measures from where things really are now, not from the position the group
+  // started this whole mode at.
+  if(dispGroupDrag){dispGroupDrag=null;dispGroup=dispGroupSnap();renderDisp()}})}
 wireDisp();
 function dispSync(){if(tab!='display')return;const svg=$('dispSvg');if(!svg)return;
  if(!svg.dataset.loaded){svg.dataset.loaded='1';act('displayload')}
+ dispGroupRefresh();
  const msg=$('dispMsg');if(msg){msg.hidden=!S.notice;if(S.notice)msg.textContent=S.notice}
  const d=S.display;
  if(d&&d.supported===false){$('dispUnsupported').hidden=false;$('dispEditor').hidden=true;return}
  $('dispUnsupported').hidden=true;$('dispEditor').hidden=false;
+ const pa=$('dispPresetA'),pb=$('dispPresetB'),pu=$('dispUsePreset'),ready=presetsA&&presetsB&&presetsA.length&&presetsB.length;
+ if(pa&&pb){
+  if(ready&&pa.dataset.filled!='1'){pa.dataset.filled=pb.dataset.filled='1';
+   pa.innerHTML=presetsA.map(p=>`<option value="${p.id}">${e(p.name)}</option>`).join('');
+   pb.innerHTML=presetsB.map(p=>`<option value="${p.id}">${e(p.name)}</option>`).join('')}
+  else if(!ready&&!pa.options.length){const opt=`<option value="">${presetsHarvesting||!presetsFor?'Reading your controller…':'Not available for this controller'}</option>`;pa.innerHTML=opt;pb.innerHTML=opt}
+  pa.disabled=pb.disabled=!ready;if(pu)pu.disabled=!ready}
+ harvestPresets();
  if(!d){$('dispLoading').hidden=false;$('dispStage').hidden=true;return}
  const src=JSON.stringify(d);
- if(src!=svg.dataset.src&&!dispDrag){svg.dataset.src=src;dispA=(d.elementsA||[]).map(x=>({...x}));dispB=(d.elementsB||[]).map(x=>({...x}));dispSel=null;
-  $('dispLoading').hidden=true;$('dispStage').hidden=false;renderDisp()}}
+ if(src!=svg.dataset.src&&!dispDrag){svg.dataset.src=src;dispA=(d.elementsA||[]).map(x=>({...x}));dispB=(d.elementsB||[]).map(x=>({...x}));dispSel=null;dispGroup=null;
+  $('dispLoading').hidden=true;$('dispStage').hidden=false;
+  if(dispWantGroup){dispWantGroup=false;dispGroupOn()}else renderDisp()}}
 </script></html>

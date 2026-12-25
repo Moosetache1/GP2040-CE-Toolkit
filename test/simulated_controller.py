@@ -10,7 +10,7 @@ class Sim:
         # for whatever named or custom layout happens to be active right now.
         s.dispA={'0':{'elementType':2,'parameters':{'x1':20,'y1':32,'x2':5,'y2':5,'stroke':1,'fill':1,'value':1,'shape':0,'angleStart':0,'angleEnd':0,'closed':0}}}
         s.dispB={'0':{'elementType':2,'parameters':{'x1':108,'y1':32,'x2':5,'y2':5,'stroke':1,'fill':1,'value':2,'shape':0,'angleStart':0,'angleEnd':0,'closed':0}}}
-        s.dispSaved=None
+        s.dispSaved=None; s.dispCalls=[]; s.dispLayout={'buttonLayout':7,'buttonLayoutRight':9} # arbitrary "already set" values, distinct from any preset a test picks
         s.new=o.get('fw',uf2(seed=3)); s.oldfw=uf2(seed=5); me=s
         class H(http.server.BaseHTTPRequestHandler):
             def log_message(*a):pass
@@ -19,7 +19,11 @@ class Sim:
             def do_POST(h):
                 b=json.loads(h.rfile.read(int(h.headers['Content-Length'])))
                 if h.path=='/api/setPinMappings': me.pins.update(b); return h.out(b'{"ok":"saved"}')
-                if h.path=='/api/setDisplayOptions': me.dispSaved=b; return h.out(b'{"success":true}')
+                if h.path=='/api/setDisplayOptions':
+                    me.dispSaved=b; me.dispCalls.append(b)
+                    if 'buttonLayout' in b: me.dispLayout['buttonLayout']=b['buttonLayout']
+                    if 'buttonLayoutRight' in b: me.dispLayout['buttonLayoutRight']=b['buttonLayoutRight']
+                    return h.out(b'{"success":true}')
                 if h.path=='/api/reboot' and me.mode=='web': h.out(b'{"success":true}'); assert b=={'bootMode':2}; me.noreboot or threading.Timer(.6,me.boot).start(); me.setmode('off')
             def do_GET(h):
                 p=h.path
@@ -34,8 +38,14 @@ class Sim:
                 if not p.startswith('/api/'):
                     me.hits=getattr(me,'hits',[])+[(p,h.headers.get('Cookie'),h.headers.get('Host'))]
                     if p.startswith('/assets/'): return h.out(b"document.documentElement.setAttribute('data-bs-theme',localStorage.savedColorScheme||'light');fetch('/api/getFirmwareVersion').then(r=>r.json()).then(j=>{ver.textContent=j.version+' '+location.pathname})")
-                    return h.out(b'<!doctype html><style>body{margin:0;font-family:sans-serif}nav{height:58px;display:flex;align-items:center;gap:20px;padding:0 12px;box-shadow:0 1px 2px #0002}a{color:#333;text-decoration:none}</style><nav class="navbar"><b>STAND-IN CONFIGURATOR</b><div class="nav-menu"><a class="nav-link" href="/settings">Settings</a> </div></nav><h1 id="ver" style="padding:20px">...</h1><a id="get" target="_blank" href="https://github.com/OpenStickCommunity/GP2040-CE/releases/download/v0.8.0/x.uf2">Get Update</a><button id="save" onclick="fetch(`/api/setPinMappings`,{method:`POST`,body:JSON.stringify({pin02:{action:9}})}).then(r=>r.json()).then(j=>{save.textContent=j.ok})">Save</button><script src="/assets/index-abc.js"></script>')
-                dispOpts={'splashDuration':3000,'displaySaverTimeout':120000}
+                    # Mirrors the real configurator's shape, found by inspecting a live board: "Display
+                    # Configuration" isn't a plain nav link - it's inside a "Configuration" dropdown that
+                    # isn't even in the page until its toggle is clicked (a real bug this caught: a dead
+                    # giveaway, "Backups & Layouts" - this app's own injected nav link - contains the word
+                    # "Layout" too, and sits in the nav before the dropdown's real "Display Configuration"
+                    # entry, so a naive text search clicks the wrong thing first).
+                    return h.out(b'<!doctype html><style>body{margin:0;font-family:sans-serif}nav{height:58px;display:flex;align-items:center;gap:20px;padding:0 12px;box-shadow:0 1px 2px #0002}a{color:#333;text-decoration:none}</style><nav class="navbar"><b>STAND-IN CONFIGURATOR</b><div class="nav-menu"><a class="nav-link" href="/settings">Settings</a> <a class="nav-link" href="#" onclick="document.getElementById(\'cfgdd\').hidden=false;return false">Configuration</a></div></nav><div id="cfgdd" hidden><a href="/display-config" onclick="document.getElementById(\'dispcfg\').hidden=false;return false">Display Configuration</a></div><h1 id="ver" style="padding:20px">...</h1><a id="get" target="_blank" href="https://github.com/OpenStickCommunity/GP2040-CE/releases/download/v0.8.0/x.uf2">Get Update</a><button id="save" onclick="fetch(`/api/setPinMappings`,{method:`POST`,body:JSON.stringify({pin02:{action:9}})}).then(r=>r.json()).then(j=>{save.textContent=j.ok})">Save</button><div id="dispcfg" hidden><a role="tab" href="#" onclick="document.getElementById(\'layoutopts\').hidden=false;return false">Layout Options</a><div id="layoutopts" hidden><select name="buttonLayout"><option value="0">Stick</option><option value="3">Twinstick</option><option value="42">Custom</option></select><select name="buttonLayoutRight"><option value="0">Arcade</option><option value="4">Noir 8</option><option value="48">Custom</option></select></div></div><script src="/assets/index-abc.js"></script>')
+                dispOpts={'splashDuration':3000,'displaySaverTimeout':120000,**me.dispLayout}
                 if me.ver>='v0.8.0': dispOpts['customLayoutA']='';dispOpts['customLayoutB']=''
                 r={'/api/getFirmwareVersion':{'version':me.ver,'boardConfig':me.board,'boardConfigLabel':'Test '+me.board},'/api/getGamepadOptions':{'dpadMode':0,'inputMode':1},'/api/getPinMappings':me.pins,'/api/getProfileOptions':{'alternativePinMappings':[{'pin02':1}]},'/api/getDisplayOptions':dispOpts,'/api/getButtonLayouts':{'displayLayouts':{'buttonLayoutId':0,'buttonLayout':me.dispA,'buttonLayoutRightId':0,'buttonLayoutRight':me.dispB}},'/api/getKeyMappings':{'Up':82},'/api/getLedOptions':{'pledColor':255},'/api/getCustomTheme':{'enabled':True,'Up':{'u':255,'d':65280}},'/api/getAddonsOptions':{'turboLedColor':1,'keyboardHostMap':{'Up':5}},'/api/getConfig':{'boardVersion':me.ver}}.get(p)
                 if r is None or p in me.o.get('broken',[]): return h.out(b'<html>',404)
@@ -105,6 +115,106 @@ with sync_playwright() as pw:
     decA=base64.b64decode(s.dispSaved['customLayoutA']); decB=base64.b64decode(s.dispSaved['customLayoutB'])
     assert len(decA)%12==0 and len(decA)//12==2 and len(decB)//12==1, (len(decA),len(decB))
     pg.screenshot(path=shots+'/disp2.png'); assert not s.js,s.js; s.end(); print('display editor ok')
+    # 5b auto-fit: one combined zoom across BOTH sides, around the combined box's own center,
+    # growing until some edge of it would touch a screen edge - the same math Move/resize
+    # together uses, so (for this seeded, screen-centered layout) it still grows each button
+    # in place without crossing the midline, but it no longer refuses to grow just because
+    # something has already been moved or resized past its old half's line (see the regression
+    # test right after this one).
+    s,pg=start(ver='v0.8.0'); s.mode='web'; H2(pg,'up to date'); pg.locator('#td').click(); pg.locator('#dispStage').wait_for(timeout=10000)
+    click(pg,'Auto-fit layout')
+    boxes=pg.eval_on_selector_all('.dispshape',"els=>els.map(e=>e.getBoundingClientRect())")
+    assert len(boxes)==2,boxes
+    a,b=sorted(boxes,key=lambda r:r['x'])
+    assert a['width']>30 and b['width']>30,('a tiny seeded button should have grown',a,b)
+    svg=pg.locator('#dispSvg').bounding_box()
+    for box in boxes:
+        assert box['x']>=svg['x']-1 and box['x']+box['width']<=svg['x']+svg['width']+1, ('button grew past the screen edge',box,svg)
+    pg.screenshot(path=shots+'/disp4.png'); assert not s.js,s.js; s.end(); print('auto-fit ok')
+    # Regression: the user hit this exactly. Shrink the whole layout with Move/resize together
+    # (which is allowed to push things past the midline), then Auto-fit must still grow it back
+    # out - not silently do nothing just because one button now sits past where its own half
+    # used to end.
+    s,pg=start(ver='v0.8.0'); s.mode='web'; H2(pg,'up to date'); pg.locator('#td').click(); pg.locator('#dispStage').wait_for(timeout=10000)
+    click(pg,'Move/resize together')
+    h=pg.locator('.dispgrouphandle').bounding_box(); hx,hy=h['x']+h['width']/2,h['y']+h['height']/2
+    box=pg.locator('.dispgroupbox').bounding_box(); cx,cy=box['x']+box['width']/2,box['y']+box['height']/2
+    pg.mouse.move(hx,hy); pg.mouse.down(); pg.mouse.move(cx+(hx-cx)*.3,cy+(hy-cy)*.3,steps=5); pg.mouse.up()
+    click(pg,'Done moving/resizing')
+    shrunk=pg.eval_on_selector_all('.dispshape',"els=>els.map(e=>e.getBoundingClientRect())")
+    click(pg,'Auto-fit layout')
+    grown=pg.eval_on_selector_all('.dispshape',"els=>els.map(e=>e.getBoundingClientRect())")
+    for i in (0,1):
+        assert grown[i]['width']>shrunk[i]['width']+2,('auto-fit should grow a shrunk layout back out, not do nothing',shrunk[i],grown[i])
+    pg.screenshot(path=shots+'/disp4b.png'); assert not s.js,s.js; s.end(); print('auto-fit regrow ok')
+    # 5c move/resize together: every button on BOTH sides becomes one draggable/resizable unit
+    # at once - direct visual control over the whole picture, not one side at a time, and it
+    # can cross the midline on purpose since that's the point of grouping both sides together.
+    s,pg=start(ver='v0.8.0'); s.mode='web'; H2(pg,'up to date'); pg.locator('#td').click(); pg.locator('#dispStage').wait_for(timeout=10000)
+    before=pg.eval_on_selector_all('.dispshape',"els=>els.map(e=>{const r=e.getBoundingClientRect();return{cx:r.x+r.width/2,cy:r.y+r.height/2,w:r.width}})")
+    assert len(before)==2,before
+    click(pg,'Move/resize together')
+    assert pg.locator('.dispgroupbox').count()==1,'expected one combined box for both sides'
+    box=pg.locator('.dispgroupbox').bounding_box()
+    cx,cy=box['x']+box['width']/2,box['y']+box['height']/2
+    pg.mouse.move(cx,cy); pg.mouse.down(); pg.mouse.move(cx+10,cy+8,steps=5); pg.mouse.up()
+    afterMove=pg.eval_on_selector_all('.dispshape',"els=>els.map(e=>{const r=e.getBoundingClientRect();return{cx:r.x+r.width/2,cy:r.y+r.height/2}})")
+    for i in (0,1):
+        assert abs(afterMove[i]['cx']-before[i]['cx'])>5 or abs(afterMove[i]['cy']-before[i]['cy'])>5,('dragging the combined box should move both sides',i,before,afterMove)
+    h=pg.locator('.dispgrouphandle').bounding_box(); hx,hy=h['x']+h['width']/2,h['y']+h['height']/2
+    pg.mouse.move(hx,hy); pg.mouse.down(); pg.mouse.move(hx+80,hy+80,steps=5); pg.mouse.up()
+    grown=pg.eval_on_selector_all('.dispshape',"els=>els.map(e=>e.getBoundingClientRect())")
+    for i in (0,1):
+        assert grown[i]['width']>before[i]['w']+2,('dragging the handle should grow both sides',i,before[i],grown[i])
+    click(pg,'Done moving/resizing')
+    assert pg.locator('.dispgroupbox').count()==0 and pg.locator('.dispgrouphandle').count()==0
+    pg.screenshot(path=shots+'/disp5.png'); assert not s.js,s.js; s.end(); print('group move/resize ok')
+    # 5b "Start from a preset": picking one of GP2040-CE's own named layouts briefly
+    # switches the controller to that layout's plain numeric IDs (not the custom-defined
+    # sentinel) to read what the firmware draws for it, then switches the controller
+    # straight back to whatever it had before - so previewing a preset never actually
+    # changes the controller, only Save does.
+    s,pg=start(ver='v0.8.0'); s.mode='web'; H2(pg,'up to date'); pg.locator('#td').click(); pg.locator('#dispStage').wait_for(timeout=10000)
+    # The picker is empty/disabled until the real names and IDs are read out of the embedded
+    # configurator's own Display Configuration page, in the background; wait for that.
+    pg.locator('#dispPresetA option',has_text='Twinstick').wait_for(timeout=15000,state='attached')
+    assert not pg.locator('#dispPresetA').is_disabled() and not pg.locator('#dispUsePreset').is_disabled()
+    before=dict(s.dispLayout); pg.select_option('#dispPresetA','3'); pg.select_option('#dispPresetB','4'); click(pg,'Use preset')
+    pg.locator('.note.good',has_text='starting point').wait_for(timeout=10000)
+    assert any(c.get('buttonLayout')==3 and c.get('buttonLayoutRight')==4 for c in s.dispCalls), s.dispCalls
+    assert s.dispLayout==before, ('controller should be back the way it was', before, s.dispLayout)
+    assert pg.locator('.dispshape').count()==2, 'preset elements should still load into the editor'
+    assert not s.js,s.js; s.end(); print('display preset ok')
+    # 6 restore just the screen layout straight from a backup, bypassing the configurator's
+    # own restore page (whose shape it can't rely on - see runRestore)
+    s,pg=start(ver='v0.8.0'); s.mode='web'; H2(pg,'up to date')
+    pg.locator('#ts').click(); click(pg,'Back up now'); pg.locator('.note.good',has_text='Backup saved').wait_for(timeout=10000)
+    pg.locator('.list li').first.wait_for(timeout=10000)
+    click(pg,'Screen layout only'); click(pg,'Yes, screen layout only')
+    pg.locator('.note.good',has_text='Screen layout restored').wait_for(timeout=10000)
+    assert s.dispSaved['splashDuration']==3000 and s.dispSaved['displaySaverTimeout']==120000, s.dispSaved
+    pg.screenshot(path=shots+'/disp3.png'); assert not s.js,s.js; s.end(); print('restore screen layout only ok')
+    # 7 "skip the safety backup" checkbox on Restore: checking it means no extra backup
+    # gets made before the (iframe-automation-driven, and in this harness unreachable)
+    # restore attempt even starts
+    s,pg=start(ver='v0.8.0'); s.mode='web'; H2(pg,'up to date')
+    pg.locator('#ts').click(); click(pg,'Back up now'); pg.locator('.note.good',has_text='Backup saved').wait_for(timeout=10000)
+    bdir=s.home+'/Documents/GP2040-CE Backups'; before=len([x for x in os.listdir(bdir) if os.path.isdir(os.path.join(bdir,x))])
+    click(pg,'Restore'); pg.locator('#skipBackup').check(); click(pg,'Yes, restore')
+    pg.locator('h2',has_text='Restoring your settings').wait_for(timeout=5000)
+    time.sleep(1.5); after=len([x for x in os.listdir(bdir) if os.path.isdir(os.path.join(bdir,x))])
+    assert after==before,(before,after); assert not s.js,s.js; s.end(); print('skip backup checkbox ok')
+    # 7b deleting a backup: asks for confirmation, then actually removes it from disk, and
+    # works even with no controller connected (it's disk housekeeping, not a board action)
+    s,pg=start(ver='v0.8.0'); s.mode='web'; H2(pg,'up to date')
+    pg.locator('#ts').click(); click(pg,'Back up now'); pg.locator('.note.good',has_text='Backup saved').wait_for(timeout=10000)
+    bdir=s.home+'/Documents/GP2040-CE Backups'; before=[x for x in os.listdir(bdir) if os.path.isdir(os.path.join(bdir,x))]
+    assert len(before)==1,before
+    s.mode='off'; pg.locator('.note.warn',has_text='hold Start').wait_for(timeout=10000)
+    click(pg,'Delete'); click(pg,'Yes, delete it')
+    pg.locator('.list li').wait_for(state='detached',timeout=10000)
+    after=[x for x in os.listdir(bdir) if os.path.isdir(os.path.join(bdir,x))]
+    assert after==[],after; assert not s.js,s.js; s.end(); print('delete backup ok')
     s,pg=start();
     import urllib.request,urllib.error
     try: urllib.request.urlopen(s.url.split('_app')[0]+'api/getConfig'); print('OPEN!')

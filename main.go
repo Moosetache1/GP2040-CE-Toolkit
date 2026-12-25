@@ -65,7 +65,6 @@ type State struct {
 	Backup      *Backup         `json:"backup"`
 	Verified    string          `json:"verified"`
 	Backups     []Saved         `json:"backups"`
-	Layouts     []Saved         `json:"layouts"`
 	Display     *DisplayData    `json:"display"`
 	DisplayBusy bool            `json:"displayBusy"`
 	Log         []string        `json:"log"`
@@ -259,8 +258,12 @@ func (a *App) sight(b *Board, drive string) {
 	}
 	had := a.s.Board
 	if b == nil {
-		if a.misses++; a.misses < 3 && drive == "" {
-			b = had // ride out a slow answer
+		// Ride out a slow answer longer before concluding the controller is gone - a board
+		// that's already in web configurator mode and just busy (another tab open on it, or
+		// recovering from a Save/Reload/Auto-fit) can miss a few polls in a row without
+		// actually having been unplugged.
+		if a.misses++; a.misses < 5 && drive == "" {
+			b = had
 		}
 	} else {
 		a.misses = 0
@@ -645,9 +648,30 @@ func (a *App) act(name string, q obj) string {
 			p = b.Dir
 		}
 		openFolder(p)
+	case "deletebackup":
+		// Deliberately not gated on the controller being connected or idle, unlike restore -
+		// clearing out old backups is housekeeping on disk, nothing to do with the board.
+		id := str("id")
+		if id == "" || filepath.Base(id) != id || strings.ContainsAny(id, `/\:`) {
+			return "Choose one first."
+		}
+		found := false
+		for _, x := range a.snapshot().Backups {
+			if x.ID == id {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return "That backup is no longer there."
+		}
+		if err := os.RemoveAll(filepath.Join(a.root, id)); err != nil {
+			return "Could not delete that backup: " + err.Error()
+		}
+		a.refresh()
 	case "notice":
 		a.set(func(s *State) { s.Notice, s.Error = "", "" })
-	case "restore", "restorefail", "layoutsave", "layoutuse", "layoutdelete":
+	case "restore", "restoredisplay", "restorefail":
 		return a.actSaved(name, str)
 	case "displayload":
 		a.mu.Lock()
@@ -670,6 +694,32 @@ func (a *App) act(name string, q obj) string {
 					return
 				}
 				s.Display = d
+			})
+		}()
+	case "displaypreset":
+		a.mu.Lock()
+		if a.s.Board == nil {
+			a.mu.Unlock()
+			return "Plug the controller in first."
+		}
+		if a.s.DisplayBusy {
+			a.mu.Unlock()
+			return ""
+		}
+		a.s.DisplayBusy = true
+		a.mu.Unlock()
+		idA, _ := q["presetA"].(float64)
+		idB, _ := q["presetB"].(float64)
+		go func() {
+			d, err := loadPreset(context.Background(), int(idA), int(idB))
+			a.set(func(s *State) {
+				s.DisplayBusy = false
+				if err != nil {
+					s.Error = err.Error()
+					return
+				}
+				s.Display = d
+				s.Notice = "Loaded as a starting point. Drag, resize and add buttons, then save when you're happy."
 			})
 		}()
 	case "displaysave":
@@ -851,7 +901,7 @@ func main() {
 	for { // close down a while after the window does, but never mid-job
 		time.Sleep(2 * time.Second)
 		a.mu.Lock()
-		quit := len(a.subs) == 0 && time.Since(a.lastSub) > 45*time.Second && a.s.Phase != "flashing" && a.s.Phase != "preparing" && a.s.Phase != "restoring"
+		quit := len(a.subs) == 0 && time.Since(a.lastSub) > 12*time.Second && a.s.Phase != "flashing" && a.s.Phase != "preparing" && a.s.Phase != "restoring"
 		a.mu.Unlock()
 		if quit {
 			return

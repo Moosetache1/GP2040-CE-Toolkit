@@ -4,9 +4,11 @@ A Windows app that puts the GP2040-CE web configurator, a backup-first firmware 
 
 This is an unofficial companion app. It is not made or endorsed by the GP2040-CE project. It's MIT licensed, the same as GP2040-CE itself — if anyone on the GP2040-CE team ever wants to use, adapt, or fold any part of it into the official project, it's yours for the taking.
 
+The "Configurator" tab is the real GP2040-CE web configurator, embedded unmodified — it's there so you don't need to also keep a browser tab open, not the main point of this app. The actual point is the backup-first firmware updater and the screen-layout editor below. Questions or requests are welcome — [open an issue](https://github.com/Moosetache1/GP2040-CE-Toolkit/issues).
+
 <p align="center">
-  <img src="screenshots/screen-layout.png" width="420" alt="Screen Layout editor, dragging OLED buttons into place">
-  <img src="screenshots/backups-and-layouts.png" width="420" alt="Backups and Layouts tab, listing saved backups with one-click restore">
+  <img src="screenshots/screen-layout.png" width="420" alt="Screen Layout editor, with a preset picker, auto-fit, and a move/resize-together button">
+  <img src="screenshots/backups-and-layouts.png" width="420" alt="Backups and Layouts tab, listing saved backups with Restore, Screen layout only, and Delete">
 </p>
 
 ## Made with AI
@@ -55,9 +57,18 @@ Open "Other versions" on that same screen to back up and install any past releas
 
 ## Backups & Layouts
 
-- **Button layouts:** save the current button mapping and profiles under a name, then switch between them. The buttons you had before are kept as "Before last switch".
 - **Restore:** puts a backup back on the controller. It saves the current settings first, loads the backup through the configurator's own Backup page, then reads everything back and says what matched.
+- **Screen layout only:** restores just that backup's OLED screen layout, leaving everything else (buttons, LEDs, profiles) on the controller untouched.
+- **Delete:** removes a backup file you no longer want. It's a local file delete — nothing is sent to the controller.
 - LED settings from v0.7 backups are not restored on v0.8, because the new firmware stores them differently.
+
+## Screen Layout
+
+Drag a button on the OLED preview to move it, drag its pink handle to resize it, or add a new one — nothing changes on your controller until you click Save.
+
+- **Start from a preset:** load one of GP2040-CE's own named layouts (Stickless, Arcade, Noir 8, and the rest) for either side, as a starting point to edit from.
+- **Auto-fit layout:** grows the whole loaded layout — both sides together — as large as it can without running off the screen.
+- **Move/resize together:** grabs every button on both sides as one unit, so you can drag to move or drag a single handle to resize the whole picture at once.
 
 ## Build
 

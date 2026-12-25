@@ -45,7 +45,12 @@ func boardGet(ctx context.Context, path string, wait time.Duration) ([]byte, err
 }
 
 func findBoard(ctx context.Context) *Board {
-	b, err := boardGet(ctx, "/api/getFirmwareVersion", 1500*time.Millisecond)
+	// A board that's genuinely there but momentarily busy (its single-threaded web server
+	// already answering a browser tab, or just coming back from a Save/Reload) can be slower
+	// than a bare network round trip - a too-tight timeout here reads as "unplugged" even
+	// though it isn't, which is what sends someone back through the unplug-and-replug dance
+	// for no real reason.
+	b, err := boardGet(ctx, "/api/getFirmwareVersion", 3*time.Second)
 	if err != nil {
 		return nil
 	}
@@ -80,6 +85,11 @@ func hexColor(v any) any {
 func div(m obj, k string, by float64) {
 	if f, ok := m[k].(float64); ok {
 		m[k] = f / by
+	}
+}
+func mul(m obj, k string, by float64) {
+	if f, ok := m[k].(float64); ok {
+		m[k] = f * by
 	}
 }
 func keyMap(m obj) obj {

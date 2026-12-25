@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"time"
@@ -59,6 +61,15 @@ const customLayoutMaxElements = customLayoutMaxBytes / customLayoutElementBytes
 // draws from the saved element bytes rather than a name baked into the firmware itself.
 const buttonLayoutCustomDefinedA = 42
 const buttonLayoutCustomDefinedB = 48
+
+// Preset names for the "start from a preset" picker are no longer guessed here. An earlier
+// version hardcoded GP2040-CE's built-in named screen layouts (proto/enums.proto ButtonLayout
+// / ButtonLayoutRight) in dropdown order, sourced from one spoken reading of a live board's
+// dropdowns plus the official docs for spelling - but that's exactly the kind of thing that
+// drifts between firmware versions and is easy to get subtly wrong past the first few entries,
+// which is what happened. The UI now reads the real names and IDs straight out of the
+// embedded configurator's own Display Configuration page (same technique as the restore
+// automation), so there's nothing to hardcode or keep in sync here anymore.
 
 type rawElement struct {
 	ElementType int `json:"elementType"`
@@ -248,6 +259,33 @@ func elemsFromAny(v any) []DispElem {
 	return out
 }
 
+// restoreDisplayFromBackup posts a backup's saved screen settings (splash, contrast,
+// saver timeout, and the custom screen layout) straight to the controller, instead of
+// going through the configurator's own restore page - the one piece of a restore this
+// app can redo entirely on its own, with a format it already builds and tests elsewhere
+// (saveDisplayLayout uses the same endpoint). The backup's "display" section has three
+// fields scaled down to match the configurator's own restore-file format (see the
+// "display" entry in board.go's `sections`); scale them back up before sending, since
+// /api/setDisplayOptions expects the same units /api/getDisplayOptions returns.
+func restoreDisplayFromBackup(ctx context.Context, backupDir string) error {
+	raw, err := os.ReadFile(filepath.Join(backupDir, "settings.gp2040"))
+	if err != nil {
+		return errors.New("could not read that backup file")
+	}
+	var all obj
+	if json.Unmarshal(raw, &all) != nil {
+		return errors.New("that backup file is not readable")
+	}
+	disp, ok := all["display"].(obj)
+	if !ok {
+		return errors.New("that backup has no screen settings saved")
+	}
+	mul(disp, "splashDuration", 1000)
+	mul(disp, "splashTextDuration", 1000)
+	mul(disp, "displaySaverTimeout", 60000)
+	return boardPost(ctx, "/api/setDisplayOptions", disp)
+}
+
 // saveDisplayLayout writes both sides' pictures back, switching the controller into
 // "custom defined" mode (the only mode the firmware draws from saved bytes rather than
 // a name baked into the firmware). It reads the controller's full current display
@@ -269,4 +307,56 @@ func saveDisplayLayout(ctx context.Context, elemsA, elemsB []DispElem) error {
 	doc["customLayoutA"] = encodeLayout(elemsA)
 	doc["customLayoutB"] = encodeLayout(elemsB)
 	return boardPost(ctx, "/api/setDisplayOptions", doc)
+}
+
+// loadPreset reads back the elements GP2040-CE's own firmware draws for one of its named
+// screen layouts (indices into buttonLayoutPresets / buttonLayoutRightPresets), so the
+// editor can open already filled in - a starting point to drag, resize and add to, rather
+// than a blank screen. The firmware only computes those elements for whichever layout is
+// currently active, so this briefly switches the controller to the chosen preset to read
+// it, then switches straight back to exactly what was active before - the same way
+// saveDisplayLayout leaves everything but the layout fields untouched. So nothing is
+// actually changed on the controller by picking a preset; only Save (saveDisplayLayout)
+// does that. The screen may blink to the preset and back during the read.
+// loadPresetMaxID is a generous sanity bound on the numeric IDs the UI can ask for here. The
+// real list of valid IDs comes from the browser, which reads them straight out of the
+// embedded configurator's own Display Configuration page, so there's no fixed list to check
+// against on this end anymore - this just catches anything wildly out of range.
+const loadPresetMaxID = 99
+
+func loadPreset(ctx context.Context, idA, idB int) (*DisplayData, error) {
+	if idA < 0 || idA > loadPresetMaxID || idB < 0 || idB > loadPresetMaxID {
+		return nil, errors.New("that is not a layout this version of the Toolkit knows about")
+	}
+	doc, err := getObj(ctx, "/api/getDisplayOptions")
+	if err != nil {
+		return nil, err
+	}
+	if _, ok := doc["customLayoutA"]; !ok {
+		return nil, errors.New("this controller's firmware is too old for a custom screen layout; update to v0.8.0 or newer first")
+	}
+	wasA, hadA := doc["buttonLayout"]
+	wasB, hadB := doc["buttonLayoutRight"]
+	doc["buttonLayout"] = idA
+	doc["buttonLayoutRight"] = idB
+	if err := boardPost(ctx, "/api/setDisplayOptions", doc); err != nil {
+		return nil, err
+	}
+	d, err := loadDisplay(ctx)
+	// Restore the controller's own display mode regardless of whether the read above
+	// succeeded, so a failed read never leaves the board switched to the preview. If the
+	// firmware didn't report a prior value for some reason, leave that field alone rather
+	// than posting a null back.
+	if hadA {
+		doc["buttonLayout"] = wasA
+	}
+	if hadB {
+		doc["buttonLayoutRight"] = wasB
+	}
+	if hadA || hadB {
+		if rerr := boardPost(ctx, "/api/setDisplayOptions", doc); rerr != nil && err == nil {
+			err = rerr
+		}
+	}
+	return d, err
 }
