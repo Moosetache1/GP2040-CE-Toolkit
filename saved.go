@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -163,6 +164,7 @@ func (a *App) runRestore(ctx context.Context, b Board, dir string, skipBackup bo
 	raw, _ := os.ReadFile(filepath.Join(dir, "settings.gp2040"))
 	var want obj
 	json.Unmarshal(raw, &want)
+	a.fixUSBID(ctx, want)
 	got, _, err := readSettings(ctx, func(p int) { a.set(func(s *State) { s.Percent = 88 + p/9 }) })
 	if err != nil {
 		a.fail(errors.New("your settings were sent, but the controller did not answer the check afterward. Plug it back in holding Start and look at your buttons"))
@@ -170,6 +172,13 @@ func (a *App) runRestore(ctx context.Context, b Board, dir string, skipBackup bo
 	}
 	ok, off, skipped := compareSettings(want, got)
 	msg := fmt.Sprintf("Restored. I checked %d groups of settings and they match your backup.", len(ok))
+	for k := range want { // name the exact settings in the log, so "check these" can be followed up
+		if g, has := got[k]; has {
+			for _, d := range differences(want[k], g) {
+				a.log("  Different after the restore: %s, %s", plain[k], d)
+			}
+		}
+	}
 	if len(off) > 0 {
 		msg = fmt.Sprintf("Restored, but check these: %s. The other %d groups match your backup.", strings.Join(off, ", "), len(ok))
 	}
@@ -187,6 +196,59 @@ func (a *App) runRestore(ctx context.Context, b Board, dir string, skipBackup bo
 
 var plain = map[string]string{"gamepad": "gamepad options", "pins": "button layout", "profiles": "profiles", "display": "display", "splash": "splash image", "keyboard": "keyboard keys",
 	"profileKeyboard": "profile keyboard keys", "led": "LED settings", "ledOptions": "LED settings", "ledTheme": "LED theme", "ledAnimations": "LED animations", "ledLayout": "LED layout", "macros": "macros", "heTrigger": "Hall effect triggers", "addons": "add-ons"}
+
+// fixUSBID puts back the two USB ID settings that the configurator's restore page loses. A backup
+// holds them as hex text ("10C4"), the page sends that text on as it is, and the firmware reads text
+// where it wants a number as zero. This sends the backup's own gamepad options once more with those
+// two as numbers. They only matter with "override USB ID" on, but a restore should be a restore.
+func (a *App) fixUSBID(ctx context.Context, want obj) {
+	g, _ := want["gamepad"].(obj)
+	send, need := obj{}, false
+	for k, v := range g {
+		send[k] = v
+	}
+	for _, k := range []string{"usbVendorID", "usbProductID"} {
+		if t, ok := g[k].(string); ok {
+			n, err := strconv.ParseUint(t, 16, 16)
+			if err != nil {
+				return
+			}
+			send[k] = n
+			need = need || n != 0
+		}
+	}
+	if !need {
+		return
+	}
+	now, err := getObj(ctx, "/api/getGamepadOptions")
+	if err != nil || (now["usbVendorID"] == g["usbVendorID"] && now["usbProductID"] == g["usbProductID"]) {
+		return
+	}
+	if err := boardPost(ctx, "/api/setGamepadOptions", send); err != nil {
+		a.log("  Could not put the USB ID back: %v", err)
+		return
+	}
+	a.log("  Put the USB ID back, which the configurator's restore page had cleared")
+}
+
+// differences lists the settings inside one group that do not match the backup.
+func differences(w, g any) (out []string) {
+	if matches(w, g) {
+		return nil
+	}
+	x, ok := w.(obj)
+	y, ok2 := g.(obj)
+	if !ok || !ok2 {
+		return []string{"the whole group"}
+	}
+	for k, v := range x {
+		if u, has := y[k]; has && !matches(v, u) {
+			out = append(out, fmt.Sprintf("%.40s: backup %.60v, controller %.60v", k, v, u))
+		}
+	}
+	sort.Strings(out)
+	return out[:min(len(out), 20)]
+}
 
 func compareSettings(want, got obj) (ok, off, skipped []string) {
 	for _, k := range []string{"pins", "profiles", "gamepad", "keyboard", "profileKeyboard", "macros", "addons", "display", "splash", "led", "ledOptions", "ledTheme", "ledAnimations", "ledLayout", "heTrigger"} {
@@ -250,6 +312,9 @@ func (a *App) actSaved(name string, str func(string) string) string {
 	}
 	if name == "restorefail" {
 		if a.snapshot().Phase == "restoring" && a.sets.Load() == 0 {
+			if why := str("why"); why != "" {
+				a.log("  The restore page got stuck: %s", why[:min(len(why), 300)])
+			}
 			a.fail(errors.New("the configurator could not load the backup, so nothing was changed"))
 		}
 		return ""

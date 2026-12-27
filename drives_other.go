@@ -5,6 +5,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 func init() {
@@ -13,6 +14,9 @@ func init() {
 	}
 	if v := os.Getenv("TEST_RELEASES"); v != "" {
 		releasesURL = v
+		if d := os.Getenv("TEST_NUKE"); d != "" { // size and checksum of the stand-in eraser
+			nuke = Asset{Name: "nuke", URL: strings.TrimSuffix(v, "/rel") + "/dl/nuke", Digest: d}
+		}
 	}
 }
 func removableRoots() (r []string) {
@@ -21,4 +25,5 @@ func removableRoots() (r []string) {
 }
 func openWindow(u string) error { println("URL " + u); return nil }
 func openFolder(p string) error { println("FOLDER " + p); return nil }
+func showFile(p string) error   { return openFolder(filepath.Dir(p)) }
 func fatal(s string)            { println(s) }

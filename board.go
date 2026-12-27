@@ -238,6 +238,11 @@ func backupBoard(ctx context.Context, root string, b Board, step func(int)) (*Ba
 		files["full-config.json"] = full
 		bk.Full = true
 	}
+	// What the screen really draws right now. settings.gp2040 only names a built-in layout, so
+	// without this a backup using one could not be previewed later. Nice to have, never required.
+	if lay, err := boardGet(ctx, "/api/getButtonLayouts", 10*time.Second); err == nil && json.Valid(lay) {
+		files["screen-layout.json"] = lay
+	}
 	for n, d := range files {
 		p := filepath.Join(bk.Dir, n)
 		if err := os.WriteFile(p, d, 0o644); err != nil {

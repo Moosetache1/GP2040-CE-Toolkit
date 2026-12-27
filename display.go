@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -118,7 +119,9 @@ type DisplayData struct {
 	Supported bool       `json:"supported"` // false on firmware older than v0.8.0 (no customLayoutA/B)
 	ElementsA []DispElem `json:"elementsA"`
 	ElementsB []DispElem `json:"elementsB"`
-	Pins      []PinInfo  `json:"pins"` // assigned GPIO pins, for "show this exact pin" elements
+	Header    string     `json:"header"`  // status line the firmware prints over the top row
+	History   bool       `json:"history"` // input history on: the firmware squeezes the picture to make room
+	Pins      []PinInfo  `json:"pins"`    // assigned GPIO pins, for "show this exact pin" elements
 }
 
 // PinInfo is one GPIO pin that already does something in the pin mapping, so the editor
@@ -184,8 +187,11 @@ func loadDisplay(ctx context.Context) (*DisplayData, error) {
 	}
 	_, supported := opts["customLayoutA"]
 	pins := assignedPins(ctx)
+	gp, _ := getObj(ctx, "/api/getGamepadOptions") // only for the preview's status line; fine without
 	return &DisplayData{
 		Supported: supported,
+		Header:    statusLine(opts, gp),
+		History:   truthy(opts["inputHistoryEnabled"]),
 		ElementsA: sortedElems(lr.DisplayLayouts.ButtonLayout, "A"),
 		ElementsB: sortedElems(lr.DisplayLayouts.ButtonLayoutRight, "B"),
 		Pins:      pins,
@@ -359,4 +365,95 @@ func loadPreset(ctx context.Context, idA, idB int) (*DisplayData, error) {
 		}
 	}
 	return d, err
+}
+
+func truthy(v any) bool {
+	f, _ := v.(float64)
+	b, _ := v.(bool)
+	return b || f != 0
+}
+
+// statusLine rebuilds the line of text GP2040-CE prints across the top of the button screen
+// (ButtonLayoutScreen::generateHeader), which covers the top 8 rows of the layout. The parts
+// that depend on a console connection, turbo speed, macros or a profile's name are left out.
+func statusLine(disp, gp obj) string {
+	if gp == nil {
+		return ""
+	}
+	pick := func(k string, names map[int]string) string {
+		f, _ := gp[k].(float64)
+		return names[int(f)]
+	}
+	var s string
+	if truthy(disp["inputMode"]) {
+		s += pick("inputMode", map[int]string{0: "XINPUT", 1: "SWITCH", 2: "PS3", 3: "HID-KB", 4: "PS4   ", 5: "XBON*", 6: "GEN/MD",
+			7: "NGMINI", 8: "PCE/TG", 9: "EGRET", 10: "ASTRO", 11: "PSC", 12: "OGXBOX", 13: "PS5", 14: "USBHID", 15: "SWPRO", 17: "SINPUT", 19: "SW2PRO"})
+	}
+	if truthy(disp["dpadMode"]) {
+		s += pick("dpadMode", map[int]string{0: " D", 1: " L", 2: " R"})
+	}
+	if truthy(disp["socdMode"]) {
+		s += pick("socdMode", map[int]string{0: " SOCD-U", 1: " SOCD-N", 2: " SOCD-L", 3: " SOCD-F", 4: " SOCD-X", 5: " SOCD-1", 6: " SOCD-2", 7: " SOCD-3", 8: " SOCD-4"})
+	}
+	if f, ok := gp["profileNumber"].(float64); ok && truthy(disp["profileMode"]) {
+		s += fmt.Sprintf(" %d", int(f))
+	}
+	return strings.TrimSpace(s)
+}
+
+// decodeLayout is encodeLayout in reverse: a backup's saved custom layout back into elements.
+func decodeLayout(b64, side string) []DispElem {
+	raw, err := base64.StdEncoding.DecodeString(b64)
+	if err != nil {
+		return nil
+	}
+	var out []DispElem
+	for i := 0; i+customLayoutElementBytes <= len(raw); i += customLayoutElementBytes {
+		b := raw[i : i+customLayoutElementBytes]
+		w := func(n int) int { return int(b[n]) | int(b[n+1])<<8 }
+		out = append(out, DispElem{
+			ID: side + strconv.Itoa(len(out)), Side: side, Type: int(b[0]),
+			X1: int(b[1]), Y1: int(b[2]), X2: int(b[3]), Y2: int(b[4]),
+			Stroke: int(b[5] & 1), Fill: int(b[5] >> 1 & 3), Shape: int(b[5] >> 3 & 7), Closed: int(b[5] >> 6 & 1),
+			Value: w(6), AngleStart: w(8), AngleEnd: w(10),
+		})
+	}
+	return out
+}
+
+// backupLayout reads the screen layout inside a backup, for the picture shown before it is
+// restored. It only reads the backup's own files; the controller is not touched.
+func backupLayout(dir string) (*DisplayData, error) {
+	raw, err := os.ReadFile(filepath.Join(dir, "settings.gp2040"))
+	var all obj
+	if err != nil || json.Unmarshal(raw, &all) != nil {
+		return nil, errors.New("That backup file is not readable.")
+	}
+	disp, ok := all["display"].(obj)
+	if !ok {
+		return nil, errors.New("This backup has no screen settings saved.")
+	}
+	gp, _ := all["gamepad"].(obj)
+	d := &DisplayData{Supported: true, Header: statusLine(disp, gp), History: truthy(disp["inputHistoryEnabled"])}
+	idA, _ := disp["buttonLayout"].(float64)
+	idB, _ := disp["buttonLayoutRight"].(float64)
+	customA, customB := int(idA) == buttonLayoutCustomDefinedA, int(idB) == buttonLayoutCustomDefinedB
+	var lr layoutsResp
+	if !customA || !customB {
+		raw, err := os.ReadFile(filepath.Join(dir, "screen-layout.json"))
+		if err != nil || json.Unmarshal(raw, &lr) != nil {
+			return nil, errors.New("No picture for this one: it uses a built-in layout, and older backups only saved its name. It can still be restored.")
+		}
+	}
+	d.ElementsA = sortedElems(lr.DisplayLayouts.ButtonLayout, "A")
+	d.ElementsB = sortedElems(lr.DisplayLayouts.ButtonLayoutRight, "B")
+	if customA {
+		s, _ := disp["customLayoutA"].(string)
+		d.ElementsA = decodeLayout(s, "A")
+	}
+	if customB {
+		s, _ := disp["customLayoutB"].(string)
+		d.ElementsB = decodeLayout(s, "B")
+	}
+	return d, nil
 }

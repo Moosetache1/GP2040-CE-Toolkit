@@ -165,6 +165,19 @@ func fetchReleases(ctx context.Context) ([]Release, error) {
 	return rs, nil
 }
 
+// nuke is Raspberry Pi's own flash eraser, the file their documentation's "flash_nuke" link leads
+// to. One file covers RP2040 and RP2350. The version and checksum are fixed here, so the only thing
+// that can ever run on someone's controller is the exact file this app was checked with.
+var nuke = Asset{
+	Name:   "nuke_universal.uf2",
+	URL:    "https://github.com/raspberrypi/pico-sdk-prebuilts/releases/download/v2.3.1-0/nuke_universal.uf2",
+	Size:   114688,
+	Digest: "sha256:f3c3b6a62d2d7e944f336bc2ec73393f00adfbb56b6fa7440ba7ee3d5ad5b49d",
+}
+
+// nukePage is where anyone can look at that same file and its checksum for themselves.
+const nukePage = "https://github.com/raspberrypi/pico-sdk-prebuilts/releases/tag/v2.3.1-0"
+
 func download(ctx context.Context, a Asset, progress func(int)) ([]byte, error) {
 	req, _ := http.NewRequestWithContext(ctx, "GET", a.URL, nil)
 	req.Header.Set("User-Agent", "GP2040-CE-Toolkit")

@@ -53,6 +53,13 @@ func openWindow(u string) error {
 	return exec.Command("rundll32", "url.dll,FileProtocolHandler", u).Start()
 }
 func openFolder(p string) error { return exec.Command("explorer.exe", p).Start() }
+
+// showFile opens the folder with the file already picked out. Explorer wants its own quoting here.
+func showFile(p string) error {
+	c := exec.Command("explorer.exe")
+	c.SysProcAttr = &syscall.SysProcAttr{CmdLine: `explorer.exe /select,"` + p + `"`}
+	return c.Start()
+}
 func fatal(s string) {
 	t, _ := syscall.UTF16PtrFromString("GP2040-CE Updater")
 	m, _ := syscall.UTF16PtrFromString(s)

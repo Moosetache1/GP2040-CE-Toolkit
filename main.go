@@ -2,6 +2,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	_ "embed"
@@ -15,6 +16,8 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
+	"runtime/debug"
 	"sort"
 	"strings"
 	"sync"
@@ -24,6 +27,9 @@ import (
 
 //go:embed ui.html
 var page string
+
+//go:embed oled.js
+var oledJS string // the OLED drawing copy; pasted into the page where it says /*OLED*/
 
 //go:embed icon/icon.svg
 var iconSVG []byte
@@ -65,6 +71,8 @@ type State struct {
 	Backup      *Backup         `json:"backup"`
 	Verified    string          `json:"verified"`
 	Backups     []Saved         `json:"backups"`
+	Eraser      obj             `json:"eraser"` // the exact file Clean install uses, shown before anything is clicked
+	Clean       bool            `json:"clean"`  // this install also wipes the board first
 	Display     *DisplayData    `json:"display"`
 	DisplayBusy bool            `json:"displayBusy"`
 	Log         []string        `json:"log"`
@@ -87,6 +95,7 @@ type App struct {
 	lastOK   atomic.Int64 // when the controller last answered one
 	sets     atomic.Int32 // settings groups written since a restore began
 	badSets  atomic.Int32
+	uiLogs   atomic.Int32
 	restore  string            // folder of the backup being restored
 	models   map[string]string // remembered board model choices, keyed by the controller's reported boardConfig
 }
@@ -102,15 +111,47 @@ func (a *App) set(f func(*State)) {
 	}
 	a.mu.Unlock()
 }
+
+const appName = "GP2040-CE Toolkit"
+
+func (a *App) logPath() string { return filepath.Join(a.root, "updater-log.txt") }
+
+// startLog keeps the log file from growing forever, marks where this run begins, and has Go
+// write any crash into it, since a window app has nowhere else to show one. The log stays on
+// this PC. The app never sends it anywhere.
+func (a *App) startLog() {
+	const most, keep = 1 << 20, 512 << 10
+	if b, err := os.ReadFile(a.logPath()); err == nil && len(b) > most {
+		b = b[len(b)-keep:]
+		if i := bytes.IndexByte(b, '\n'); i >= 0 {
+			b = b[i+1:]
+		}
+		os.WriteFile(a.logPath(), b, 0o644)
+	}
+	if h, err := os.OpenFile(a.logPath(), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644); err == nil {
+		debug.SetCrashOutput(h, debug.CrashOptions{})
+		h.Close() // SetCrashOutput keeps its own copy
+	}
+	a.log("---- %s started on %s ----", appName, runtime.GOOS)
+}
+
+// tidy keeps the Windows user name out of the log, so it is safe to share.
+func tidy(s string) string {
+	if h, err := os.UserHomeDir(); err == nil && len(h) > 3 {
+		s = strings.ReplaceAll(s, h, "~")
+	}
+	return s
+}
+
 func (a *App) log(f string, v ...any) {
-	line := time.Now().Format("15:04:05") + "  " + fmt.Sprintf(f, v...)
+	line := time.Now().Format("15:04:05") + "  " + tidy(fmt.Sprintf(f, v...))
 	a.set(func(s *State) {
 		s.Log = append(s.Log, line)
 		if len(s.Log) > 200 {
 			s.Log = s.Log[len(s.Log)-200:]
 		}
 	})
-	if h, err := os.OpenFile(filepath.Join(a.root, "updater-log.txt"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644); err == nil {
+	if h, err := os.OpenFile(a.logPath(), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644); err == nil {
 		fmt.Fprintln(h, time.Now().Format("2006-01-02")+" "+line)
 		h.Close()
 	}
@@ -313,7 +354,9 @@ func (a *App) verify(b Board) {
 	} else {
 		msg = "Confirmed: your controller is running " + b.Version + "."
 		var now obj
-		if raw, err := boardGet(context.Background(), "/api/getPinMappings", 12*time.Second); err == nil && json.Unmarshal(raw, &now) == nil && s.Backup != nil {
+		if s.Clean {
+			msg += " It is a clean install, so it has the default settings."
+		} else if raw, err := boardGet(context.Background(), "/api/getPinMappings", 12*time.Second); err == nil && json.Unmarshal(raw, &now) == nil && s.Backup != nil {
 			changed := 0
 			for k, v := range s.Backup.pins {
 				if n, ok := now[k]; ok && !reflect.DeepEqual(samePin(n), samePin(v)) {
@@ -418,7 +461,7 @@ func (a *App) prepare(ctx context.Context, b Board, r Release, as Asset, chosen 
 	}
 	a.set(func(s *State) {
 		a.fw, a.fwInfo, a.fwTag, a.fwBoard, a.old = fw, info, r.Tag, chosen, b
-		s.Phase, s.Step, s.Backup, s.Warning = "ready", "", bk, warn
+		s.Phase, s.Step, s.Backup, s.Warning, s.Clean = "ready", "", bk, warn, false
 	})
 }
 
@@ -432,6 +475,24 @@ func (a *App) flash(ctx context.Context) {
 		}
 		a.log("Problem: %v", err)
 		a.set(func(s *State) { s.Phase, s.Step, s.Error = "ready", "", err.Error() })
+	}
+	snap := a.snapshot()
+	clean, wiped := snap.Clean, false
+	var eraser []byte
+	if clean { // everything is on this PC and checked before the controller is touched
+		say("Downloading Raspberry Pi's flash eraser")
+		var err error
+		if eraser, err = download(ctx, nuke, nil); err != nil {
+			fail(fmt.Errorf("I couldn't get Raspberry Pi's flash eraser: %v. Nothing was changed.", err))
+			return
+		}
+		a.log("Flash eraser checked: %s", nuke.URL)
+		// If the PC dies halfway, the board is blank but the file to fix it is beside the backup.
+		p := filepath.Join(snap.Backup.Dir, "install-this-"+a.fwTag+"-"+a.fwBoard+".uf2")
+		if err := os.WriteFile(p, a.fw, 0o644); err != nil {
+			fail(fmt.Errorf("I couldn't save a copy of the firmware next to your backup, so I didn't erase anything."))
+			return
+		}
 	}
 	ds := flashDrives()
 	if len(ds) > 1 {
@@ -489,18 +550,57 @@ func (a *App) flash(ctx context.Context) {
 		fail(context.Canceled)
 		return
 	}
-	say("Writing the firmware. Do not unplug")
-	if err := a.write(d.root); err != nil {
-		fail(fmt.Errorf("The firmware did not finish writing (%v). Your controller is not broken: unplug it, hold Select + Start + Up or its BOOTSEL button while plugging it in, then press Update again.", err))
-		return
+	left := func(root string, tries int) bool { // the drive disappears once the board has taken the file
+		for i := 0; i < tries; i++ {
+			if _, err := os.Stat(filepath.Join(root, "INFO_UF2.TXT")); err != nil {
+				return true
+			}
+			time.Sleep(250 * time.Millisecond)
+		}
+		return false
 	}
-	gone := false
-	for i := 0; i < 60 && !gone; i++ {
-		_, err := os.Stat(filepath.Join(d.root, "INFO_UF2.TXT"))
-		if gone = err != nil; !gone {
+	if clean {
+		say("Erasing the controller. Do not unplug")
+		if err := a.write(d.root, eraser); err != nil {
+			fail(fmt.Errorf("The eraser did not finish copying (%v). Unplug the controller, hold its BOOTSEL button while plugging it in, then try again.", err))
+			return
+		}
+		if !left(d.root, 120) {
+			fail(fmt.Errorf("The eraser was copied but did not start. Unplug the controller, hold its BOOTSEL button while plugging it in, then try again."))
+			return
+		}
+		wiped = true
+		// From here on Stop is ignored: the board is blank, and the only good way out is forward.
+		blank := "The controller is blank and still needs its firmware. Plug it in and press the button again, or copy the file starting with install-this in your backup folder onto the RPI-RP2 or RP2350 drive."
+		began, asked2 := time.Now(), false
+		for ds = flashDrives(); len(ds) != 1; ds = flashDrives() {
+			if !asked2 && time.Since(began) > 3*time.Minute {
+				asked2 = true
+				say("Unplug the controller and plug it straight back in")
+			}
+			if time.Since(began) > 10*time.Minute {
+				fail(fmt.Errorf("The controller did not come back after it was erased. %s", blank))
+				return
+			}
 			time.Sleep(500 * time.Millisecond)
 		}
+		if d = ds[0]; d.chip != a.fwInfo.Chip() {
+			fail(fmt.Errorf("A different board showed up after the erase, so I stopped. %s", blank))
+			return
+		}
+		a.log("The controller is erased and back in flash mode")
+		time.Sleep(700 * time.Millisecond)
 	}
+	say("Writing the firmware. Do not unplug")
+	if err := a.write(d.root, a.fw); err != nil {
+		how := "hold Select + Start + Up or its BOOTSEL button while plugging it in"
+		if wiped {
+			how = "plug it back in"
+		}
+		fail(fmt.Errorf("The firmware did not finish writing (%v). Your controller is not broken: unplug it, %s, then press the button again.", err, how))
+		return
+	}
+	gone := left(d.root, 120)
 	if !gone {
 		fail(fmt.Errorf("The firmware was copied but the controller did not restart. Unplug it, hold Select + Start + Up while plugging it in, then try again."))
 		return
@@ -509,19 +609,19 @@ func (a *App) flash(ctx context.Context) {
 	a.set(func(s *State) { s.Phase, s.Step, s.Board, s.Drive, s.Verified = "done", "", nil, "", "" })
 }
 
-func (a *App) write(root string) error {
+func (a *App) write(root string, fw []byte) error {
 	h, err := os.OpenFile(filepath.Join(root, "firmware.uf2"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
 	if err != nil {
 		return err
 	}
 	const chunk = 64 << 10
-	for o := 0; o < len(a.fw); o += chunk {
-		e := min(o+chunk, len(a.fw))
-		if _, err := h.Write(a.fw[o:e]); err != nil {
+	for o := 0; o < len(fw); o += chunk {
+		e := min(o+chunk, len(fw))
+		if _, err := h.Write(fw[o:e]); err != nil {
 			h.Close()
 			return err
 		}
-		a.set(func(s *State) { s.Percent = e * 100 / len(a.fw) })
+		a.set(func(s *State) { s.Percent = e * 100 / len(fw) })
 	}
 	// The board restarts itself on the last block, so the final sync and close may fail: that is success.
 	if err := h.Sync(); err != nil {
@@ -530,6 +630,11 @@ func (a *App) write(root string) error {
 	h.Close()
 	return nil
 }
+
+// clicked names the actions worth a line in the log, so it shows what led up to a problem.
+var clicked = map[string]string{"prepare": "back up and update", "prepareversion": "back up and install another version", "backup": "back up", "flash": "install the firmware",
+	"cancel": "stop", "restore": "restore a backup", "restoredisplay": "restore a screen layout", "deletebackup": "delete a backup",
+	"displaypreset": "load a preset", "displaysave": "save the screen layout to the controller"}
 
 func (a *App) act(name string, q obj) string {
 	str := func(k string) string { v, _ := q[k].(string); return v }
@@ -623,6 +728,8 @@ func (a *App) act(name string, q obj) string {
 		}
 		ctx, c := context.WithCancel(context.Background())
 		a.cancel = c
+		clean, _ := q["clean"].(bool)
+		a.s.Clean = clean
 		a.s.Phase, a.s.Error, a.s.Step, a.s.Percent = "flashing", "", "Starting", 0
 		go a.flash(ctx)
 	case "cancel":
@@ -631,14 +738,14 @@ func (a *App) act(name string, q obj) string {
 			a.cancel()
 		}
 		if a.s.Phase == "ready" {
-			a.s.Phase, a.fw, a.s.Error = "idle", nil, ""
+			a.s.Phase, a.fw, a.s.Error, a.s.Clean = "idle", nil, "", false
 		}
 		a.mu.Unlock()
 		a.set(func(*State) {})
 	case "reset":
 		a.set(func(s *State) {
 			if s.Phase == "done" {
-				s.Phase, s.Error, s.Verified, a.fw = "idle", "", "", nil
+				s.Phase, s.Error, s.Verified, s.Clean, a.fw = "idle", "", "", false, nil
 				a.retarget()
 			}
 		})
@@ -648,6 +755,8 @@ func (a *App) act(name string, q obj) string {
 			p = b.Dir
 		}
 		openFolder(p)
+	case "showlog":
+		showFile(a.logPath())
 	case "deletebackup":
 		// Deliberately not gated on the controller being connected or idle, unlike restore -
 		// clearing out old backups is housekeeping on disk, nothing to do with the board.
@@ -695,6 +804,9 @@ func (a *App) act(name string, q obj) string {
 				}
 				s.Display = d
 			})
+			if err != nil {
+				a.log("Problem reading the screen layout: %v", err)
+			}
 		}()
 	case "displaypreset":
 		a.mu.Lock()
@@ -774,6 +886,9 @@ func (a *App) configurator() http.HandlerFunc {
 				if r.StatusCode != 200 {
 					a.badSets.Add(1)
 				}
+				if ph := a.snapshot().Phase; ph == "restoring" || r.StatusCode != 200 {
+					go a.log("  Sent %s, the controller answered %d", r.Request.URL.Path, r.StatusCode)
+				}
 			}
 			if !strings.HasPrefix(r.Request.URL.Path, "/assets/") { // never show last version's pages after an update
 				r.Header.Set("Cache-Control", "no-store")
@@ -783,6 +898,7 @@ func (a *App) configurator() http.HandlerFunc {
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 			if r.Method == "POST" {
 				a.badSets.Add(1)
+				go a.log("  Sent %s, no answer: %v", r.URL.Path, err)
 			}
 			http.Error(w, "The controller did not answer.", http.StatusBadGateway)
 		},
@@ -806,6 +922,7 @@ func main() {
 	}
 	a := &App{subs: map[chan struct{}]bool{}, lastSub: time.Now(), root: filepath.Join(docs, "GP2040-CE Backups")}
 	a.s.Phase = "idle"
+	a.s.Eraser = obj{"name": nuke.Name, "url": nuke.URL, "page": nukePage, "sha256": strings.TrimPrefix(nuke.Digest, "sha256:")}
 	os.MkdirAll(a.root, 0o755)
 	a.models = loadModels(a.root)
 	// A steady address lets the configurator remember its theme, language and button labels.
@@ -842,7 +959,7 @@ func main() {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		fmt.Fprint(w, page)
+		fmt.Fprint(w, strings.Replace(page, "/*OLED*/", oledJS, 1))
 	}))
 	mux.HandleFunc("GET /_app/icon.svg", func(w http.ResponseWriter, r *http.Request) { // no key: browsers fetch icons without cookies
 		w.Header().Set("Content-Type", "image/svg+xml")
@@ -854,7 +971,44 @@ func main() {
 		// action body never approaches.
 		json.NewDecoder(http.MaxBytesReader(w, r.Body, 65536)).Decode(&q)
 		n, _ := q["do"].(string)
-		json.NewEncoder(w).Encode(obj{"error": a.act(n, q)})
+		if n == "uilog" { // a problem inside the window itself; short and few, it is only a hint
+			if t, _ := q["text"].(string); t != "" && a.uiLogs.Add(1) <= 50 {
+				a.log("Window problem: %s", strings.Join(strings.Fields(t[:min(len(t), 400)]), " "))
+			}
+			json.NewEncoder(w).Encode(obj{"error": ""})
+			return
+		}
+		if what := clicked[n]; what != "" {
+			if c, _ := q["clean"].(bool); c && n == "flash" {
+				what += " (clean install)"
+			}
+			if id, _ := q["id"].(string); id != "" && len(id) < 120 {
+				what += ": " + id
+			}
+			a.log("You chose: %s", what)
+		}
+		e := a.act(n, q)
+		if e != "" {
+			a.log("Not done: %s", e)
+		}
+		json.NewEncoder(w).Encode(obj{"error": e})
+	}))
+	mux.HandleFunc("GET /_app/backup-layout", guard(func(w http.ResponseWriter, r *http.Request) {
+		id, known := r.URL.Query().Get("id"), false
+		for _, x := range a.snapshot().Backups { // only ever a folder already on the list
+			known = known || x.ID == id
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		if !known {
+			json.NewEncoder(w).Encode(obj{"error": "That backup is no longer there."})
+			return
+		}
+		d, err := backupLayout(filepath.Join(a.root, id))
+		if err != nil {
+			json.NewEncoder(w).Encode(obj{"error": err.Error()})
+			return
+		}
+		json.NewEncoder(w).Encode(d)
 	}))
 	mux.HandleFunc("GET /_app/restore-file", guard(func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
@@ -891,6 +1045,7 @@ func main() {
 		}
 	}))
 	go http.Serve(ln, mux)
+	a.startLog()
 	a.refresh()
 	go a.checkReleases()
 	go a.watch()
