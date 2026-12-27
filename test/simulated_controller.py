@@ -11,7 +11,7 @@ class Sim:
         s.dispA={'0':{'elementType':2,'parameters':{'x1':20,'y1':32,'x2':5,'y2':5,'stroke':1,'fill':1,'value':1,'shape':0,'angleStart':0,'angleEnd':0,'closed':0}}}
         s.dispB={'0':{'elementType':2,'parameters':{'x1':108,'y1':32,'x2':5,'y2':5,'stroke':1,'fill':1,'value':2,'shape':0,'angleStart':0,'angleEnd':0,'closed':0}}}
         s.dispSaved=None; s.dispCalls=[]; s.dispLayout={'buttonLayout':7,'buttonLayoutRight':9} # arbitrary "already set" values, distinct from any preset a test picks
-        s.new=o.get('fw',uf2(seed=3)); s.oldfw=uf2(seed=5); s.nuke=uf2(n=40,base=0x20000000,seed=9); s.nuked=0; s.gpsets=0; s.gp={'dpadMode':0,'inputMode':1,'usbVendorID':'10C4','usbProductID':'82C0'}; me=s
+        s.new=o.get('fw',uf2(seed=3)); s.oldfw=uf2(seed=5); s.nuke=uf2(n=40,base=0x20000000,seed=9); s.nuked=0; s.frozen=0; s.gpsets=0; s.gp={'dpadMode':0,'inputMode':1,'usbVendorID':'10C4','usbProductID':'82C0'}; me=s
         class H(http.server.BaseHTTPRequestHandler):
             def log_message(*a):pass
             def out(h,b,c=200):
@@ -40,7 +40,8 @@ class Sim:
                      {'tag_name':'v0.8.0','prerelease':False,'body':'Big release <b>notes</b>','published_at':'2026-12-23T04:20:00Z','assets':B('0.8.0',['Pico','Haute42COSMOXM16','Haute42COSMOXC16'],'new')},
                      {'tag_name':'v0.7.12','prerelease':False,'body':'old','published_at':'2025-11-10T00:00:00Z','assets':B('0.7.12',['Pico','Haute42COSMOX'],'oldfw')}]).encode())
                 if p.startswith('/dl/'): return h.out(getattr(me,p[4:]))
-                if me.mode!='web': return h.out(b'',503)
+                if p=='/api/getConfig': me.frozen=1 # the real firmware runs out of memory here and hangs until it is unplugged
+                if me.mode!='web' or me.frozen: return h.out(b'',503)
                 if not p.startswith('/api/'):
                     me.hits=getattr(me,'hits',[])+[(p,h.headers.get('Cookie'),h.headers.get('Host'))]
                     if p=='/backup' and me.o.get('backuppage'): return h.out(b'<!doctype html><input type=file accept=".gp2040" onchange="this.files[0].text().then(async t=>{for(const u of [`/api/setGamepadOptions`,`/api/setPinMappings`])await(await fetch(u,{method:`POST`,body:JSON.stringify(u.includes(`Pin`)?JSON.parse(t).pins:JSON.parse(t).gamepad)})).text()})"><script>fetch("/api/getAddonsOptions").then(r=>r.text())</script>')
@@ -316,6 +317,9 @@ with sync_playwright() as pw:
     s,pg=start(ver='v0.8.0',backuppage=1); logf=s.home+'/Documents/GP2040-CE Backups/updater-log.txt'; s.mode='web'; H2(pg,'up to date'); pg.locator('#ts').click(); click(pg,'Back up now'); pg.locator('.note.good',has_text='Backup saved').wait_for(timeout=10000); s.gp['dpadMode']=2
     click(pg,'Restore'); pg.locator('#skipBackup').check(); click(pg,'Yes, restore'); pg.locator('.note.good',has_text='Restored. I checked').wait_for(timeout=40000); assert s.gp=={'dpadMode':0,'inputMode':1,'usbVendorID':'10C4','usbProductID':'82C0'} and s.gpsets==2,(s.gp,s.gpsets); assert 'Put the USB ID back' in open(logf).read()
     s.pins['pin03']={'action':7,'customButtonMask':0}; s.locked=1; pg.locator('#ts').click(); click(pg,'Restore'); pg.locator('#skipBackup').check(); click(pg,'Yes, restore'); pg.locator('.note.good',has_text='check these: button layout').wait_for(timeout=40000); assert 'Different after the restore: button layout, pin03' in open(logf).read(); assert not s.js,s.js; s.end(); print('restore is a full match ok')
+    # 7a3 the everyday restore, with the safety backup left on: the backup must not freeze the controller
+    s,pg=start(ver='v0.8.0',backuppage=1); s.mode='web'; H2(pg,'up to date'); pg.locator('#ts').click(); click(pg,'Back up now'); pg.locator('.note.good',has_text='Backup saved').wait_for(timeout=10000); s.pins['pin02']={'action':14}; time.sleep(1.1)
+    click(pg,'Restore'); assert not pg.locator('#skipBackup').is_checked(); click(pg,'Yes, restore'); pg.locator('.note.good',has_text='Restored. I checked').wait_for(timeout=40000); assert s.pins['pin02']['action']==2 and not s.frozen; assert len([x for x in os.listdir(s.home+'/Documents/GP2040-CE Backups') if x[:2]=='20'])==2; assert not s.js,s.js; s.end(); print('restore after a safety backup ok')
     # 7b deleting a backup: asks for confirmation, then actually removes it from disk, and
     # works even with no controller connected (it's disk housekeeping, not a board action)
     s,pg=start(ver='v0.8.0'); s.mode='web'; H2(pg,'up to date')

@@ -158,7 +158,6 @@ type Backup struct {
 	Ver    string `json:"version"`
 	When   string `json:"when"`
 	Count  int    `json:"count"`
-	Full   bool   `json:"full"`
 	pins   obj
 	config string
 }
@@ -223,8 +222,10 @@ func backupBoard(ctx context.Context, root string, b Board, step func(int)) (*Ba
 		return nil, err
 	}
 	bk.pins = pins
-	full, ferr := boardGet(ctx, "/api/getConfig", 20*time.Second)
 	step(100)
+	// Never ask for /api/getConfig here. The firmware builds a second copy of its whole config plus
+	// one huge text in memory to answer it, runs out, and freezes until it is unplugged. That made
+	// every restore after a safety backup fail. The groups read above are what a restore uses.
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
 	}
@@ -234,10 +235,6 @@ func backupBoard(ctx context.Context, root string, b Board, step func(int)) (*Ba
 	}
 	js, _ := json.MarshalIndent(parts, "", "  ")
 	files := map[string][]byte{"settings.gp2040": js}
-	if ferr == nil {
-		files["full-config.json"] = full
-		bk.Full = true
-	}
 	// What the screen really draws right now. settings.gp2040 only names a built-in layout, so
 	// without this a backup using one could not be previewed later. Nice to have, never required.
 	if lay, err := boardGet(ctx, "/api/getButtonLayouts", 10*time.Second); err == nil && json.Valid(lay) {
@@ -254,5 +251,8 @@ func backupBoard(ctx context.Context, root string, b Board, step func(int)) (*Ba
 		}
 	}
 	bk.Count = len(parts)
+	if findBoard(ctx) == nil && findBoard(ctx) == nil {
+		return nil, errors.New("your settings are saved, but the controller stopped answering, so nothing was changed. Unplug it, plug it back in holding Start, and try again")
+	}
 	return bk, nil
 }
