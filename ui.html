@@ -2,15 +2,15 @@
 <style>
 :root{--pink:#ec008c;--link:#c70076;--bg:#fff;--bar:#fff;--card:#fff;--head:#f7f7f8;--ink:#212529;--dim:#5c636a;--line:#dcdfe2;--fill:#e9ecef;--good:#0f5132;--goodbg:#d1e7dd;--bad:#842029;--badbg:#f8d7da;--warn:#664d03;--warnbg:#fff3cd;color-scheme:light}
 [data-theme=dark]{--link:#ff6abf;--bg:#1b1b1d;--bar:#242526;--card:#212224;--head:#2a2b2e;--ink:#e3e3e3;--dim:#a9adb2;--line:#414449;--fill:#3a3d41;--good:#a3dcbd;--goodbg:#16301f;--bad:#f1aeb5;--badbg:#3a191d;--warn:#ffda6a;--warnbg:#332a0c;color-scheme:dark}
-*{box-sizing:border-box}[hidden]{display:none!important}html,body{height:100%}body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{height:100%}body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif}
 #bar{display:flex;align-items:center;gap:4px;height:58px;padding:0 12px;background:var(--bar);box-shadow:0 1px 2px #0000001a;flex:none;position:relative}
-#bar img{margin-right:6px}#bar b{color:var(--link);font-size:20px;font-weight:800;font-style:italic;letter-spacing:.01em;margin-right:14px;white-space:nowrap}
+#bar img{margin-right:6px}#bar b{font-size:18px;font-weight:700;margin-right:16px;white-space:nowrap}#bar b span{color:var(--link)}
 #bar button{font:inherit;color:var(--ink);background:none;border:0;border-bottom:3px solid transparent;height:58px;padding:3px 12px 0;cursor:pointer}#bar button:hover:enabled{color:var(--link)}#bar button[aria-current=page]{color:var(--link);border-color:var(--pink)}#bar button:disabled{opacity:.5;cursor:default}
 #new{background:var(--pink);color:#fff;border-radius:6px;font-size:12px;font-weight:700;padding:2px 7px;margin-left:6px;pointer-events:none}
 #cfg{flex:1;border:0;width:100%;background:var(--bg)}#panel{flex:1;overflow:auto}#in{max-width:860px;margin:0 auto;padding:28px 20px 48px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:6px;margin-bottom:16px}.ch{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 16px;padding:10px 20px;background:var(--head);border-bottom:1px solid var(--line);border-radius:5px 5px 0 0}.cb{padding:24px 20px;outline:0}
-h1{font-size:16px;margin:0;font-weight:700}h2{font-size:26px;line-height:1.25;margin:0 0 10px;font-weight:600;text-wrap:balance}p{margin:0 0 12px;max-width:66ch}.dim{color:var(--dim)}
-.btn{font:inherit;border-radius:6px;padding:8px 16px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}.btn:hover:enabled{border-color:var(--pink);color:var(--link)}.btn.go{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700}.btn.go:hover:enabled{background:#c90077;border-color:#c90077;color:#fff}.btn:disabled{opacity:.5;cursor:default}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:16px}.ch{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 16px;padding:10px 20px;background:var(--head);border-bottom:1px solid var(--line);border-radius:7px 7px 0 0;min-height:50px}.cb{padding:24px;outline:0}
+h1{font-size:16px;margin:0;font-weight:700}h2{font-size:24px;line-height:1.25;margin:0 0 10px;font-weight:600;text-wrap:balance}p{margin:0 0 12px;max-width:66ch}.dim{color:var(--dim)}
+.btn{font:inherit;font-size:14px;font-weight:600;border-radius:6px;padding:7px 14px;border:1px solid var(--line);background:var(--head);color:var(--ink);cursor:pointer}.btn:hover:enabled{border-color:var(--pink);color:var(--link)}.btn.go{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700}.btn.go:hover:enabled{background:#c90077;border-color:#c90077;color:#fff}.btn:disabled{opacity:.5;cursor:default}
 .lk{font:inherit;background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer}:is(button,select,summary,input):focus-visible{outline:3px solid color-mix(in srgb,var(--pink) 55%,transparent);outline-offset:2px}
 .list{list-style:none;padding:0;margin:16px 0 0;border-top:1px solid var(--line)}.list li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 20px;padding:12px 0;margin:0;border-bottom:1px solid var(--line)}.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.gap{margin-top:32px}p.gap{margin-top:16px}#ln{font:inherit;flex:1 1 240px;min-width:0;padding:8px 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}form.row{margin-top:0}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.note{border-radius:6px;padding:12px 16px;margin:0 0 16px;max-width:none;overflow-wrap:anywhere}.bad{background:var(--badbg);color:var(--bad)}.warn{background:var(--warnbg);color:var(--warn)}.good{background:var(--goodbg);color:var(--good)}
@@ -18,30 +18,41 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 24px;margin:16px 0 0}dt{c
 .bar{height:16px;background:var(--fill);border-radius:6px;overflow:hidden;margin-top:16px}.bar i{display:block;height:100%;background:var(--pink);transition:width .2s}@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 ol{padding-left:22px;margin:0}li{margin:6px 0}details{padding:12px 20px}summary{cursor:pointer;font-weight:600}
 kbd{font:inherit;font-weight:600;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 7px;background:var(--head)}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 Menlo,Consolas,monospace;max-height:320px;overflow:auto;margin:12px 0 4px}select{font:inherit;padding:8px;border-radius:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);max-width:100%}label.c{display:flex;gap:8px;align-items:center}input[type=checkbox]{accent-color:var(--pink);width:16px;height:16px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 Menlo,Consolas,monospace;max-height:320px;overflow:auto;margin:12px 0 4px}select{font:inherit;font-size:14px;padding:6px 8px;border-radius:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);max-width:100%}label.c{display:flex;gap:8px;align-items:center}input[type=checkbox]{accent-color:var(--pink);width:16px;height:16px}
 .dispshape{cursor:grab;fill:#0a0a0a;stroke:#9a9a9a;stroke-width:.6}.dispshape.sel{stroke:var(--pink);stroke-width:1}.dispshape:active{cursor:grabbing}.disphandle{fill:var(--pink);cursor:nwse-resize}.dispfixed{fill:none;stroke:#555;stroke-width:.5;stroke-dasharray:1,1}.displbl{fill:#ddd;font-size:4px;pointer-events:none;font-family:inherit}
 #panel.drop{outline:3px dashed var(--pink);outline-offset:-8px}.bkwrap{flex:1 0 100%}.bkprev{display:block;width:384px;max-width:100%;image-rendering:pixelated;background:#000;border:1px solid var(--line);border-radius:4px;margin:4px 0}.bkmsg{margin:4px 0 8px}
 #dispWrap{position:relative;flex:none;border:1px solid var(--line);border-radius:4px;background:#000;overflow:hidden;line-height:0}#dispOled{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}#dispSvg{position:relative}#dispWrap.smooth #dispOled{display:none}
-#dispWrap:not(.smooth) .dispshape{fill:transparent;stroke:transparent}#dispWrap:not(.smooth):not(.try) .dispshape:hover{stroke:#fff8}#dispWrap:not(.smooth):not(.try) .dispshape.sel{stroke:var(--pink)}#dispWrap .displine{stroke-width:4}#dispWrap .dispknob{fill:#9a9a9a;pointer-events:none}#dispWrap:not(.smooth) .dispknob{display:none}#dispWrap.try .dispshape{cursor:pointer}#dispWrap.try .dispshape[data-lever]{cursor:grab}
+#dispWrap:not(.smooth) .dispshape{fill:transparent;stroke:transparent}#dispWrap:not(.smooth):not(.try) .dispshape:hover{stroke:#fff8}#dispWrap:not(.smooth):not(.try) .dispshape.sel{stroke:var(--pink)}#dispWrap .displine{stroke-width:4}#dispWrap.smooth .displine{stroke-width:1}#dispWrap .dispknob{fill:#9a9a9a;pointer-events:none}#dispWrap:not(.smooth) .dispknob{display:none}#dispWrap.try .dispshape{cursor:pointer}#dispWrap.try .dispshape[data-lever]{cursor:grab}
 .dispgroupbox{fill:#4af2;stroke:#4af;stroke-width:.6;stroke-dasharray:2,1;cursor:move}.dispgrouphandle{fill:#4af;cursor:nwse-resize}
-#dispProps{min-width:220px;flex:1 1 220px}
+#in.wide{max-width:1140px}#dispProps{min-width:280px;flex:1 1 280px}#dispProps .card{margin:0}#dispProps .ch h2{font-size:16px;margin:0;font-weight:700}#dispProps .cb{padding:16px 20px}
+.fr{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px;min-height:32px}.fr select{max-width:60%}.fr input[type=range]{accent-color:var(--pink);width:55%}.btn.del{border-color:var(--bad);color:var(--bad);padding:4px 12px}
+#dispAddWrap{position:relative}#dispAddMenu{position:absolute;z-index:5;top:calc(100% + 6px);left:0;min-width:190px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0006}#dispAddMenu button{display:flex;align-items:center;gap:12px;width:100%;font:inherit;font-size:14px;text-align:left;padding:7px 10px;border:0;border-radius:5px;background:none;color:var(--ink);cursor:pointer}#dispAddMenu button:is(:hover,:focus-visible){background:var(--fill)}#dispAddMenu svg{width:20px;height:20px;fill:none;stroke:var(--link);stroke-width:2;stroke-linejoin:round;pointer-events:none}#dispAddMenu .f{fill:var(--link)}#dispEditor>.row{margin-top:14px;align-items:center;gap:8px}#dispEditor>.row:first-child{margin-top:0}#dispEditor>.note{margin:14px 0}#dispEditor>#dispStage{border-top:1px solid var(--line);padding-top:16px}#dispCount{margin:8px 0 0}.dispdraw{fill:#0a0a0a;stroke:#9a9a9a;stroke-width:.6;pointer-events:none}.dispdraw.sel{stroke:var(--pink);stroke-width:1}#dispWrap:not(.smooth) .dispdraw{display:none}.smooth .dispshape.hit{fill:transparent;stroke:transparent}
 </style>
-<nav id="bar"><img src="/_app/icon.svg" alt="" width="34" height="34"><b>GP2040-CE Toolkit</b><button id="tc">Configurator</button><button id="ts">Backups &amp; Layouts</button><button id="td">Screen Layout</button><button id="tu">Firmware Updates<span id="new" hidden>New</span></button></nav>
+<nav id="bar"><img src="/_app/icon.svg" alt="" width="34" height="34"><b>GP2040-CE <span>Toolkit</span></b><button id="tc">Configurator</button><button id="ts">Backups</button><button id="td">Screen Layout</button><button id="tu">Firmware Updates<span id="new" hidden>New</span></button></nav>
 <div id="panel"><div id="in"><div id="err" class="note bad" role="alert" hidden></div>
-<section class="card"><div class="ch"><h1 id="ttl">Connect</h1><label class="c dim"><input type="checkbox" id="beta"> Include beta versions</label></div><div class="cb" id="main" tabindex="-1" aria-live="polite"></div></section>
+<section class="card"><div class="ch"><h1 id="ttl">Connect</h1><button class="btn" id="dispTryBtn" aria-pressed="false" hidden>Try it out</button><label class="c dim"><input type="checkbox" id="beta"> Include beta versions</label></div><div class="cb" id="main" tabindex="-1" aria-live="polite"></div></section>
 <details id="nd" class="card" hidden><summary id="nt"></summary><pre id="notes"></pre></details>
 <details class="card"><summary>Activity log</summary><p class="dim" style="margin:12px 0 0">Saved on this PC only. If something goes wrong, share this file to show what happened.</p><button class="btn" id="showLog" style="margin:10px 0 0">Show the log file</button><pre id="log"></pre></details></div></div>
 <iframe id="cfg" title="GP2040-CE Configurator" hidden></iframe>
 <script>
 /*OLED*/
 const $=i=>document.getElementById(i);let S={},last='',model='',tab='config',loaded='',net=false,verSel='',vmodel='';history.replaceState(null,'','/_app/');
+// Dark unless a color scheme was picked in the configurator's own menu, which both share.
+try{if(!localStorage.getItem('savedColorScheme'))localStorage.setItem('savedColorScheme','dark')}catch{}
 const e=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const act=async(d,x={})=>{const r=await(await fetch('/_app/act',{method:'POST',body:JSON.stringify({do:d,...x})})).json();if(r.error){$('err').textContent=r.error;$('err').hidden=false}};
 const btn=(d,t,go,off)=>`<button data-do="${d}" class="btn ${go?'go':''}" ${off?'disabled':''}>${t}</button>`;
 const how='<ol><li>Unplug the controller.</li><li>Hold <kbd>Start</kbd> and plug it back in.</li><li>Keep holding for two seconds, then let go.</li></ol>';
 const like=(a,b)=>{a=a.toLowerCase();b=b.toLowerCase();const h='haute42cosmox';return a==b||(a==h&&b.startsWith(h))||(b==h&&a.startsWith(h))};
-let ask='';
+let ask='',allBk=false,trOpen=false,other=false,otherModel='',otherFor='';document.addEventListener('toggle',x=>{if(x.target.id=='trbl')trOpen=x.target.open},true);
+const trouble=s=>`<details id="trbl" ${trOpen?'open':''} style="margin-top:16px;padding:0"><summary class="dim">Having trouble connecting?</summary><ul style="padding-left:22px;margin:12px 0"><li>Try another USB cable. Some only charge.</li><li>Check that a lock switch on the controller isn't on.</li><li>Turn off any VPN while you use this app.</li></ul>
+ <p><strong>Holding Start doesn't work anymore?</strong> This can happen if Start was changed to another button. GP2040-CE has a small rescue file that opens settings mode once. It runs from the controller's memory and doesn't write over your firmware or settings.</p>
+ ${s.drive?btn('rescue','Open settings mode with the rescue file',0,!s.rescue):'<p>Unplug the controller, hold its <kbd>BOOTSEL</kbd> button (or Select + Start + Up), and plug it back in. The rescue button shows up here.</p>'}
+ ${s.rescue?`<p class="dim" style="margin-top:12px;overflow-wrap:anywhere">It comes from GP2040-CE's own ${e(s.rescue.tag)} release: <a href="${e(s.rescue.page)}" target="_blank" rel="noopener">${e(s.rescue.page)}</a><br>SHA-256 <code>${e(s.rescue.sha256)}</code></p>`:'<p class="dim" style="margin-top:12px">The rescue file needs an internet connection.</p>'}</details>`;
 function saved(s){const b=s.board,off=x=>!b||!like(x.board,b.boardConfig);
+ // Only this controller's backups, so nobody has to work out why some are greyed out. With
+ // nothing plugged in it goes by the last controller seen, and with none seen yet it shows all.
+ const who=(b||s.known)?.boardConfig,all=s.backups||[],mine=who?all.filter(x=>like(x.board,who)):all,rest=all.length-mine.length;
  const note=s.notice?`<p class="note good">${e(s.notice)}</p>`:'';
  // Backups get a second, narrower "Screen layout only" button (its own ask-key, 'd'+k,
  // so it doesn't collide with the full Restore confirm) - it posts straight to the
@@ -55,33 +66,36 @@ function saved(s){const b=s.board,off=x=>!b||!like(x.board,b.boardConfig);
   else acts=`<button class="btn" data-ask="${e(k)}" ${off(x)?'disabled':''}>Restore</button><button class="btn" data-ask="${e(kd)}" ${off(x)?'disabled':''}>Screen layout only</button><button class="btn" data-ask="${e(kx)}">Delete</button>`;
   return `<li><div><strong>${e(x.name)}</strong><br><span class="dim">${e(x.board)}, firmware ${e(x.version)}</span></div><div class="acts">${acts}</div></li>`}).join('')}</ul>`;
  return `${note}${b?'':`<p class="note warn">Unplug your controller, hold Start, and plug it back in to use these.</p>`}
- <h2 class="gap">Backups</h2><p class="dim">A backup holds all your settings. Restoring saves your current settings first, so you can always go back.</p><div class="row">${btn('backup','Back up now',0,!b)}${btn('folder','Open folder')}</div>${s.backups?.length?list(s.backups,'b'):'<p class="dim gap">No backups yet.</p>'}`}
+ <p class="dim">A backup holds all your settings. Restoring saves your current settings first, so you can always go back.</p><div class="row">${btn('backup','Back up now',1,!b)}${btn('folder','Open folder')}</div>${mine.length?list(mine,'b'):`<p class="dim gap">${rest?'No backups of this controller yet.':'No backups yet.'}</p>`}${rest?`<p class="gap"><button class="lk dim" id="bkAll">${allBk?'Hide':'Show'} ${rest} from other controllers</button></p>${allBk?`<p class="dim">These belong to a different controller, so they can only be restored with that one plugged in.</p>${list(all.filter(x=>!mine.includes(x)),'b')}`:''}`:''}`}
 // Reads the OS's own view of the controller as a plain HID gamepad (separate from the
 // configurator connection above, which only exists while holding Start) - so this tab checks
 // wiring, not settings. The "standard" mapping is the one shape the Gamepad API spec pins
 // down across browsers, so only then do we show familiar Xbox-style names; any other mapping
 // (DirectInput, PS-style, raw HID) gets plain numbered tiles instead of a guessed label.
 function view(s){const b=s.board,t=s.target;
- if(s.phase=='restoring')return `<h2>${e(s.step)}</h2><p class="dim">Keep the controller plugged in and this window open. This can take up to about a minute; if the configurator's restore page can't be driven automatically on your firmware, it will say so here rather than hang silently.</p><div class="bar" role="progressbar" aria-valuenow="${s.percent}"><i style="width:${s.percent}%"></i></div>`;
+ if(s.phase=='restoring')return `<h2>${e(s.step)}</h2><p class="dim">Keep the controller plugged in and this window open. This can take about a minute. If it gets stuck, use Screen layout only instead.</p><div class="bar" role="progressbar" aria-valuenow="${s.percent}"><i style="width:${s.percent}%"></i></div>`;
  if(s.phase=='preparing'||s.phase=='flashing'){const wait=s.step.startsWith('Unplug');
-  return `<h2>${e(s.step)}</h2><p class="dim">${s.phase=='preparing'?(/^(Switching|Checking)/.test(s.step)?'This takes a few seconds.':'Nothing on your controller changes during this part.'):wait?'I will carry on by myself once it appears.':s.clean?'This can take a few minutes. The controller disconnects and comes back while it is being erased.':'This takes under a minute.'}</p>${wait?'':`<div class="bar" role="progressbar" aria-valuenow="${s.percent}"><i style="width:${s.percent}%"></i></div>`}${/^(Writing|Erasing|Switching|Checking|Saving your)/.test(s.step)?'':`<div class="row">${btn('cancel','Stop')}</div>`}`}
- if(s.phase=='ready')return `<h2>Backed up and ready to update</h2>${s.warning?`<p class="note warn">${e(s.warning)}</p>`:''}${t&&t.big?'<p class="note warn">This is a big version jump. Read the release notes below before you continue.</p>':''}<p>Keep the controller plugged in. It restarts into flash mode by itself.</p><dl><dt>Going from</dt><dd>${e(s.backup.version)}</dd><dt>Going to</dt><dd>${e(t?t.tag:'')}</dd><dt>Backup</dt><dd>${e(s.backup.dir)}</dd></dl>
+  return `<h2>${e(s.step)}</h2><p class="dim">${s.phase=='preparing'?(/^(Switching|Checking)/.test(s.step)?'This takes a few seconds.':'Nothing on your controller changes during this part.'):/rescue/.test(s.step)?'This only takes a moment.':wait?'I will carry on by myself once it appears.':s.clean?'This can take a few minutes. The controller disconnects and comes back while it is being erased.':'This takes under a minute.'}</p>${wait?'':`<div class="bar" role="progressbar" aria-valuenow="${s.percent}"><i style="width:${s.percent}%"></i></div>`}${/^(Writing|Erasing|Switching|Checking|Saving your|Starting the rescue)/.test(s.step)?'':`<div class="row">${btn('cancel','Stop')}</div>`}`}
+ if(s.phase=='ready')return `<h2>Backed up and ready to update</h2>${s.warning?`<p class="note warn">${e(s.warning)}</p>`:''}${t&&t.big?'<p class="note warn">This is a big version jump. Read the release notes below before you continue.</p>':''}<p>Keep the controller plugged in. It restarts into flash mode by itself.</p><dl><dt>Firmware for</dt><dd>${e(s.installing)}</dd><dt>Going from</dt><dd>${e(s.backup.version)}</dd><dt>Going to</dt><dd>${e(t?t.tag:'')}</dd><dt>Backup</dt><dd>${e(s.backup.dir)}</dd></dl>
+ ${s.installing&&s.known&&!like(s.known.boardConfig,s.installing)?`<p class="note warn" style="margin-top:16px">This firmware is for ${e(s.installing)}, but your controller says it is ${e(s.known.boardConfig)}. Settings left over from another model can scramble the buttons, so a clean install is a good idea here. It's up to you.</p>`:''}
  <label class="c gap" style="align-items:flex-start"><input type="checkbox" id="clean" ${s.clean?'checked':''} style="margin-top:5px;flex:none"> <span><strong>Clean install</strong><br><span class="dim">Erases everything on the controller with Raspberry Pi's official flash eraser, then puts the new firmware on. Use it when settings are acting strange after a big update. Your buttons, lights and screen layout go back to the defaults. You can put your backup back at the end.</span></span></label>
  <details style="margin:8px 0 0 24px"><summary>Where the flash eraser comes from</summary><p class="dim" style="margin:8px 0">Raspberry Pi, the company that makes the chip. It's only downloaded if you tick the box, straight from their GitHub, and you can look at it first:</p>
  <p style="overflow-wrap:anywhere;margin:0 0 8px"><a href="${e(s.eraser.page)}" target="_blank" rel="noopener">${e(s.eraser.page)}</a></p>
  <p class="dim" style="margin:0">The app only accepts this exact file (${e(s.eraser.name)}). Compare this SHA-256 with the one GitHub shows next to it. If the download doesn't match, it's thrown away and your controller isn't touched.</p><p style="overflow-wrap:anywhere;margin:8px 0 0"><code>${e(s.eraser.sha256)}</code></p></details>
  <div class="row"><button class="btn go" data-do="flash">${s.clean?'Erase and install':'Update now'}</button>${btn('folder','Open backup')}${btn('cancel','Not now')}</div>`;
- if(s.phase=='done'&&s.clean)return s.verified?`<h2>${s.verified.startsWith('Confirmed')?'Clean install finished':'Check your controller'}</h2><p>${e(s.verified)}</p><p>Put your backup back, or keep the defaults and set it up fresh?</p><p class="dim">If strange settings are why you did this, try it with the defaults first. Your backup stays in Backups &amp; Layouts either way.</p><div class="row"><button class="btn go" id="cleanRestore" ${b?'':'disabled'}>Restore my backup</button>${btn('reset','Keep the defaults')}${btn('folder','Open backup')}</div>`:`<h2>Clean install written</h2><p>Your controller restarted with the default settings. To confirm it, and to put your backup back if you want it:</p>${how}<div class="row">${btn('reset','Keep the defaults')}${btn('folder','Open backup')}</div>`;
- if(s.phase=='done')return s.verified?`<h2>${s.verified.startsWith('Confirmed')?'Update confirmed':'Check your controller'}</h2><p>${e(s.verified)}</p><p class="dim">Unplug it and plug it back in normally to play.</p><p class="dim">If anything looks wrong, choose Restore from backup.</p><div class="row">${btn('reset','Finish',1)}<button class="btn" id="restore">Restore from backup</button>${btn('folder','Open backup')}</div>`:`<h2>Firmware written</h2><p>Your controller restarted and should already work. To confirm the version and check your buttons carried over:</p>${how}<div class="row">${btn('reset','Skip the check')}${btn('folder','Open backup')}</div>`;
+ if(s.phase=='done'&&s.clean)return s.verified?`<h2>${s.verified.startsWith('Confirmed')?'Clean install finished':'Check your controller'}</h2><p>${e(s.verified)}</p>${s.switched?`<p>Your old backup was made while the controller had another model's firmware on it, so it could scramble the buttons. Set this one up fresh instead.</p><div class="row">${btn('reset','Finish',1)}${btn('folder','Open backup')}</div>`:`<p>Put your backup back, or keep the defaults and set it up fresh?</p><p class="dim">If strange settings are why you did this, try it with the defaults first. Your backup stays in Backups either way.</p><div class="row"><button class="btn go" id="cleanRestore" ${b?'':'disabled'}>Restore my backup</button>${btn('reset','Keep the defaults')}${btn('folder','Open backup')}</div>`}`:`<h2>Clean install written</h2><p>Your controller restarted with the default settings. ${s.switched?'To confirm it:':'To confirm it, and to put your backup back if you want it:'}</p>${how}<div class="row">${btn('reset','Keep the defaults')}${btn('folder','Open backup')}</div>`;
+ if(s.phase=='done')return s.verified?`<h2>${s.verified.startsWith('Confirmed')?'Update confirmed':'Check your controller'}</h2><p>${e(s.verified)}</p><p class="dim">Unplug it and plug it back in normally to play.</p>${s.switched?'':'<p class="dim">If anything looks wrong, choose Restore from backup.</p>'}<div class="row">${btn('reset','Finish',1)}${s.switched?'':'<button class="btn" id="restore">Restore from backup</button>'}${btn('folder','Open backup')}</div>`:`<h2>Firmware written</h2><p>Your controller restarted and should already work. To confirm the version and check your buttons carried over:</p>${how}<div class="row">${btn('reset','Skip the check')}${btn('folder','Open backup')}</div>`;
  if(tab=='saved')return saved(s);
- if(tab=='display'){if(!b)return `<h2>Plug in your controller</h2><p>Connect it to edit the OLED screen layout.</p>${how}`;return dispShell()}
- if(!b)return s.drive?`<h2>That's flash mode. I need settings mode first</h2><p>Your settings can't be read or backed up in flash mode. Do this instead:</p>${how}<p class="dim" style="margin-top:12px">When you update, I put it into flash mode for you.</p>`:`<h2>Plug in your controller</h2><p>Open your settings and check for firmware updates, all from here.</p>${how}<p class="dim" style="margin-top:14px">Looking for it now. This screen changes by itself when it appears.</p>`;
+ if(tab=='display'){if(!b&&!s.display?.supported)return `<h2>Plug in your controller</h2><p>Connect it to edit the OLED screen layout.</p>${how}`;return dispShell()}
+ if(!b)return (s.notice?`<p class="note good">${e(s.notice)}</p>`:'')+(s.stalled?'<p class="note warn">Your controller is plugged in but it stopped answering. This is a known bug in its firmware, not something you did. Unplug it, hold Start, and plug it back in.</p>':'')+(s.drive?`<h2>That's flash mode. I need settings mode first</h2><p>Your settings can't be read or backed up in flash mode. Do this instead:</p>${how}<p class="dim" style="margin-top:12px">When you update, I put it into flash mode for you.</p>`:`<h2>Plug in your controller</h2><p>Open your settings and check for firmware updates, all from here.</p>${how}<p class="dim" style="margin-top:14px">Looking for it now. This screen changes by itself when it appears.</p>`)+trouble(s);
  const info=`<dl><dt>Controller</dt><dd>${e(b.boardConfigLabel||b.boardConfig)} (${e(b.boardConfig)})</dd><dt>Installed</dt><dd>${e(b.version)}</dd><dt>Newest</dt><dd>${t?e(t.tag)+(t.beta?' beta':'')+(t.date?', '+e(t.date):''):'Unknown'}</dd></dl>`;
  if(!t)return `<h2>Controller found</h2><p>${s.netError?e(s.netError)+'.':'Checking GitHub for firmware.'}</p>${info}<div class="row">${btn('check','Check again',1)}</div>`;
  const ok=s.notice?`<p class="note good">${e(s.notice)} <button class="lk" data-do="folder">Open folder</button></p>`:'';const head={newer:'An update is available',same:'You are up to date',older:'You are ahead of the newest release',unknown:'Controller found'}[t.relation];
- const none=!t.board;if(none&&!t.boards.includes(model))model='';
+ if(otherFor!=b.boardConfig){otherFor=b.boardConfig;other=false;otherModel=''}
+ const none=!t.board;if(other)return `${ok}<h2>Choose your real controller</h2><p>Your controller says it is <strong>${e(b.boardConfig)}</strong>. That name comes from the firmware on it, so if someone put another model's firmware on it, the name is wrong too.</p><p class="note warn">Choose the exact name printed on your controller or its box. If you are not sure, stop here. The wrong firmware can stop the buttons from working.</p><select id="otherModel" aria-label="Your real controller"><option value="">Choose your exact model</option>${t.boards.filter(x=>x!=b.boardConfig).map(x=>`<option ${x==otherModel?'selected':''}>${e(x)}</option>`).join('')}</select><div class="row"><button class="btn go" id="otherGo" ${otherModel?'':'disabled'}>Back up and get ${e(t.tag)} for ${otherModel?e(otherModel):'it'}</button><button class="btn" id="otherNo">Go back</button></div>`;
+ if(none&&!t.boards.includes(model))model='';
  const pick=none?`<p class="note warn" style="margin-top:16px">${e(t.tag)} has no build named ${e(b.boardConfig)}. Models are sometimes split up or renamed. Choose the exact name printed on your controller or its box. If you are not sure, stop here.</p><select id="model" aria-label="Controller model"><option value="">Choose your exact model</option>${t.boards.map(x=>`<option ${x==model?'selected':''}>${e(x)}</option>`).join('')}</select>`:'';
- return `${ok}<h2>${head}</h2>${info}${pick}<div class="row">${btn('prepare',t.relation=='newer'?'Back up and update':'Back up and reinstall',t.relation=='newer',none&&!model)}${btn('backup','Back up only')}${btn('check','Check again')}</div>${vers(s)}`}
+ return `${ok}<h2>${head}</h2>${info}${pick}<div class="row">${btn('prepare',t.relation=='newer'?'Back up and update':'Back up and reinstall',t.relation=='newer',none&&!model)}${btn('check','Check again')}</div><p class="dim gap">${e(b.boardConfig)} isn't your controller? <button class="lk" id="otherOpen">Choose the right one</button></p>${vers(s)}`}
 function vers(s){const vs=s.versions;if(!vs||!vs.length)return'';
  if(!verSel||!vs.some(v=>v.tag==verSel))verSel=vs[0].tag;
  const cur=vs.find(v=>v.tag==verSel),warn=cur&&(cur.older||cur.big)?`<p class="note warn">${cur.older?'This goes back to an older version, which can scramble some settings.':'This is a big version jump.'} Read its release notes first.</p>`:'';
@@ -101,7 +115,8 @@ function show(t){tab=t;ask='';if(S.notice||S.error)act('notice');draw();if(t!='c
 // Adds a Firmware Updates entry to the configurator's own menu, so both feel like one app.
 function join(){let d;try{d=frame.contentDocument}catch{return}
  const nav=d?.querySelector('.nav-menu');net=!!nav;
- if(nav){if(!d.getElementById('fw-saved')){const c=d.createElement('a');c.id='fw-saved';c.className='nav-link';c.href='#';c.setAttribute('role','button');c.textContent='Backups & Layouts';nav.append(c);c.onclick=v=>{v.preventDefault();show('saved')}}
+ if(nav){if(!d.getElementById('fw-saved')){const c=d.createElement('a');c.id='fw-saved';c.className='nav-link';c.href='#';c.setAttribute('role','button');c.textContent='Backups';nav.append(c);c.onclick=v=>{v.preventDefault();show('saved')}}
+  if(!d.getElementById('fw-display')){const c=d.createElement('a');c.id='fw-display';c.className='nav-link';c.href='#';c.setAttribute('role','button');c.textContent='Screen Layout';d.getElementById('fw-saved').after(c);c.onclick=v=>{v.preventDefault();show('display')}}
   let a=d.getElementById('fw-updates');if(!a){a=d.createElement('a');a.id='fw-updates';a.className='nav-link';a.href='#';a.setAttribute('role','button');nav.append(a);a.onclick=v=>{v.preventDefault();show('update')}}
   const n=S.target?.relation=='newer',t='Firmware Updates';if(a.dataset.n!=String(n)){a.dataset.n=n;a.textContent=t;if(n){const b=d.createElement('span');b.className='badge text-bg-primary ms-1';b.textContent='New';a.append(b)}}}
  $('bar').hidden=!$('panel').hidden?false:net;theme()}
@@ -141,11 +156,11 @@ async function harvestPresets(){
   let d=frame.contentDocument;
   if(!d||d.URL=='about:blank'){frame.src='/';d=await presetsWait(()=>{const x=frame.contentDocument;return x&&x.URL!='about:blank'?x:null},1500)}
   if(!d||d.URL=='about:blank')throw 0;
-  // fw-saved/fw-updates are the "Backups & Layouts"/"Firmware Updates" links this app itself
-  // injects into the configurator's own nav (see join() above) - "Backups & Layouts" contains
-  // the word "Layout" too, so it has to be excluded here or it gets clicked by mistake instead
+  // fw-saved/fw-display/fw-updates are the links this app itself
+  // injects into the configurator's own nav (see join() above) - one of them contains
+  // the word "Layout" too, so they have to be excluded here or it gets clicked by mistake instead
   // of the real sub-tab, landing on the wrong page entirely.
-  const ours=a=>a.id=='fw-saved'||a.id=='fw-updates';
+  const ours=a=>/^fw-/.test(a.id);
   const nav=await presetsWait(()=>frame.contentDocument&&frame.contentDocument.querySelector('.nav-menu'),1000);
   if(!nav)throw 0;
   // The real configurator keeps "Display Configuration" inside a "Configuration" dropdown menu
@@ -188,41 +203,47 @@ function draw(){const b=S.board,busy=['preparing','flashing','ready','done','res
  const cfg=tab=='config'&&b&&!busy;
  frame.hidden=!cfg;$('panel').hidden=!!cfg;$('bar').hidden=!!cfg&&net;
  $('tc').setAttribute('aria-current',cfg?'page':'false');$('ts').setAttribute('aria-current',tab=='saved'?'page':'false');$('td').setAttribute('aria-current',tab=='display'?'page':'false');$('tu').setAttribute('aria-current',tab=='update'||(busy&&tab!='saved'&&tab!='display')?'page':'false');$('ts').disabled=busy;$('tc').disabled=busy;$('td').disabled=busy;$('new').hidden=S.target?.relation!='newer'||!b;
- $('beta').parentNode.hidden=tab=='saved'||tab=='display';$('ttl').textContent=tab=='saved'?'Backups & Layouts':tab=='display'?'Screen Layout':!b&&!busy?'Connect':'Firmware Updates';
+ const bare=tab=='saved'||tab=='display'||(!b&&!busy); // nothing about updates until there is a controller to update
+ $('beta').parentNode.hidden=bare;$('in').classList.toggle('wide',tab=='display'&&!busy);$('ttl').textContent=tab=='saved'?'Backups':tab=='display'?'Screen Layout':!b&&!busy?'Connect':'Firmware Updates';
  const h=view(S);if(h!=last){const n=$('ln'),v=n?.value,f=document.activeElement==n&&n;$('main').innerHTML=last=h;if(v&&$('ln')&&!S.notice){$('ln').value=v;if(f)$('ln').focus()}}
  $('beta').checked=S.beta;$('beta').disabled=!['idle','done'].includes(S.phase);$('err').hidden=!S.error;$('err').textContent=S.error;$('log').textContent=S.log?.join('\n')||'';
- const t=S.target;$('nd').hidden=!t||!t.notes||tab=='saved'||tab=='display';if(t){$('nt').textContent='Release notes for '+t.tag;if($('notes').textContent!=t.notes)$('notes').textContent=t.notes}theme();dispSync();bkSync()}
+ const t=S.target;$('nd').hidden=!t||!t.notes||bare;if(t){$('nt').textContent='Release notes for '+t.tag;if($('notes').textContent!=t.notes)$('notes').textContent=t.notes}theme();dispSync();bkSync()}
 document.onclick=async x=>{const d=x.target.dataset?.do;if(d=='prepareversion'){ask='';await act('prepareversion',{board:vmodel,tag:verSel});return}if(d=='restore'){ask='';await act('restore',{board:model,id:x.target.dataset.id,skip:document.getElementById('skipBackup')?.checked?'1':''});return}if(d){ask='';await act(d,{board:model,id:x.target.dataset.id,clean:d=='flash'&&!!$('clean')?.checked})}
+ if(x.target.id=='otherOpen'){other=true;draw()}if(x.target.id=='otherNo'){other=false;otherModel='';draw()}if(x.target.id=='otherGo'&&otherModel){const o=otherModel;other=false;otherModel='';await act('prepare',{other:o});return}
+ if(x.target.id=='bkAll'){allBk=!allBk;ask='';draw()}
  if(x.target.id=='showLog')act('showlog');
  if(x.target.id=='cleanRestore'){const id=(S.backup?.dir||'').split(/[\\/]/).pop();await act('reset');show('saved');await act('restore',{id,skip:'1'});return}if(x.target.dataset?.ask!==undefined){ask=x.target.dataset.ask;draw()}if(x.target.id=='ts')show('saved');if(x.target.id=='tc')show('config');if(x.target.id=='tu')show('update');if(x.target.id=='td')show('display');
  if(x.target.id=='restore'){await act('reset');show('saved')}
- if(x.target.id=='dispReload'){const svg=$('dispSvg');if(svg){svg.dataset.src='';svg.dataset.loaded=''}dispA=[];dispB=[];dispSel=null;dispGroup=null;$('dispLoading').hidden=false;$('dispStage').hidden=true;await act('displayload')}
+ if(x.target.id=='dispReload'){dispHistWant=null;const svg=$('dispSvg');if(svg){svg.dataset.src='';svg.dataset.loaded=''}dispA=[];dispB=[];dispSel=null;dispGroup=null;$('dispLoading').hidden=false;$('dispStage').hidden=true;await act('displayload')}
  if(x.target.id=='dispExport')layoutExport();
  if(x.target.id=='dispImport')$('dispFile').click();
  if(x.target.id=='dispFileNo'){layFile=null;$('dispFileBox').hidden=true}
  if(x.target.id=='dispFileUse'&&layFile){dispA=layFile.A||dispA;dispB=layFile.B||dispB;$('dispFileBox').hidden=true;const p=layPins(dispA.concat(dispB));layFile=null;dispTrySet(false);layMsg('Layout loaded. Nothing changes on your controller until you click Save to controller.'+(p.length?' '+layPinNote(p):''),p.length?'warn':'good')}
  if(x.target.id=='dispTryBtn')dispTrySet(!dispTry);
- if(x.target.id=='dispAdd'||x.target.id=='dispAddStick'){const id='n'+Date.now();const side=dispLastSide||'A';const list=side=='A'?dispA:dispB;
-  let x1=dispLastX,y1=dispLastY;for(let i=0;i<8&&list.some(z=>Math.abs(z.x1-x1)<8&&Math.abs(z.y1-y1)<8);i++){x1+=8;y1+=8}
-  x1=Math.max(4,Math.min(DISP_W-4,x1));y1=Math.max(4,Math.min(DISP_H-4,y1));
-  const el={id,side,type:2,x1,y1,x2:5,y2:5,stroke:1,fill:1,value:1,shape:0,angleStart:0,angleEnd:0,closed:0};if(x.target.id=='dispAddStick')Object.assign(el,{type:5,x2:10,y2:10,fill:0,value:0,x1:Math.max(18,Math.min(DISP_W-19,x1)),y1:Math.max(18,Math.min(DISP_H-19,y1))});list.push(el);dispSel=id;dispGroup=null;renderDisp()}
+ if(x.target.id=='dispAddBtn')dispMenu($('dispAddMenu').hidden);
+ {const a=x.target.closest?.('[data-add]');if(a){dispMenu(false);dispAdd(a.dataset.add)}}
+ if(x.target.id=='dispDemo')dispDemo();
+ if(x.target.id=='dispDemoBack'&&dispBefore){[dispA,dispB]=dispBefore;dispBefore=null;dispSel=null;dispGroup=null;dispGroupRefresh();layMsg('','good');renderDisp()}
  if(x.target.id=='dispAutoFit')dispAutoFit();
  if(x.target.id=='dispGroupBtn')dispGroupToggle();
- if(x.target.id=='dispSave')await act('displaysave',{elementsA:dispA,elementsB:dispB});
+ if(x.target.id=='dispSave')await act('displaysave',{elementsA:dispA,elementsB:dispB,...(dispHistWant===null?{}:{history:dispHistWant})});
  if(x.target.id=='dispUsePreset'){const a=$('dispPresetA'),b=$('dispPresetB');if(!a||!b)return;const svg=$('dispSvg');if(svg)svg.dataset.src='';await act('displaypreset',{presetA:+a.value,presetB:+b.value})}
  if(x.target.id=='dispGoUpdate')show('update');
  if(x.target.id=='dpRemove'&&dispSel){dispA=dispA.filter(z=>z.id!=dispSel);dispB=dispB.filter(z=>z.id!=dispSel);dispSel=null;renderDisp()}};
-document.onchange=x=>{if(x.target.id=='beta')act('beta',{on:x.target.checked});if(x.target.id=='model'){model=x.target.value;draw()}if(x.target.id=='ver'){verSel=x.target.value;draw()}if(x.target.id=='vmodel'){vmodel=x.target.value;draw()}
+document.onchange=x=>{if(x.target.id=='beta')act('beta',{on:x.target.checked});if(x.target.id=='model'){model=x.target.value;draw()}if(x.target.id=='otherModel'){otherModel=x.target.value;draw()}if(x.target.id=='ver'){verSel=x.target.value;draw()}if(x.target.id=='vmodel'){vmodel=x.target.value;draw()}
  if(x.target.id=='dispLabelStyle'){try{localStorage.setItem('buttonLabelType',x.target.value)}catch{}renderDisp()}
  if(x.target.id=='clean')document.querySelector('[data-do=flash]').textContent=x.target.checked?'Erase and install':'Update now';
  if(x.target.id=='dispFile'){const f=x.target.files[0];x.target.value='';if(f)layoutOpen(f)}
  if(x.target.id=='dpLever'&&dispSel){const el=dispFind(dispSel);if(el){el.value=(el.value&24)|+x.target.value;renderDisp()}}
  if(x.target.id=='dispPixels'){$('dispWrap').classList.toggle('smooth',!x.target.checked)}
- if(x.target.id=='dispStatus')dispPaint();
+ if(x.target.id=='dispHistory'){dispHistWant=x.target.checked;let g=dispGroupSnap();
+  // room past the right side goes away with input history, so bring anything out there back in
+  if(g&&!dispHistWant&&g.bbox.maxX>DISP_W){const dx=Math.round(Math.max(dispRoom(g).l,DISP_W-1-g.bbox.maxX));g.els.forEach(s=>{s.el.x1=s.x1+dx;if(!dispRound(s.el))dispSetEnd(s.el,s.x2+dx,s.y2);dispKeep(s.el)});g=dispGroupSnap()}
+  if(dispGroup)dispGroup=g;renderDisp()}
  if(x.target.id=='dpVal'&&dispSel){const el=dispFind(dispSel);if(el){const[ty,v]=x.target.value.split(',').map(Number);el.type=ty;el.value=v;renderDisp()}}
  if(x.target.id=='dpSrc'&&dispSel){const el=dispFind(dispSel);if(el){if(x.target.value=='pin'){const pins=(S.display&&S.display.pins)||[];el.type=4;el.value=pins[0]?pins[0].pin:0}else{el.type=2;el.value=1}renderDisp()}}
- if(x.target.id=='dpPin'&&dispSel){const el=dispFind(dispSel);if(el){const v=x.target.value,w=$('dpPinOtherWrap');if(w)w.hidden=v!='other';if(v!='other'){el.type=4;el.value=parseInt(v)||0;const svg=$('dispSvg');if(svg)dispRenderOne(svg,el);const lbl=document.querySelector('#dispProps strong');if(lbl)lbl.textContent=maskLabel(el.type,el.value)}}}
- if(x.target.id=='dpPinOther'&&dispSel){const el=dispFind(dispSel);if(el){el.type=4;el.value=Math.max(0,Math.min(29,parseInt(x.target.value)||0));const svg=$('dispSvg');if(svg)dispRenderOne(svg,el);const lbl=document.querySelector('#dispProps strong');if(lbl)lbl.textContent=maskLabel(el.type,el.value)}}
+ if(x.target.id=='dpPin'&&dispSel){const el=dispFind(dispSel);if(el){const v=x.target.value,w=$('dpPinOtherWrap');if(w)w.hidden=v!='other';if(v!='other'){el.type=4;el.value=parseInt(v)||0;const svg=$('dispSvg');if(svg)dispRenderOne(svg,el);const lbl=document.querySelector('#dispProps h2');if(lbl)lbl.textContent=maskLabel(el.type,el.value)}}}
+ if(x.target.id=='dpPinOther'&&dispSel){const el=dispFind(dispSel);if(el){el.type=4;el.value=Math.max(0,Math.min(29,parseInt(x.target.value)||0));const svg=$('dispSvg');if(svg)dispRenderOne(svg,el);const lbl=document.querySelector('#dispProps h2');if(lbl)lbl.textContent=maskLabel(el.type,el.value)}}
 };
 const es=new EventSource('/_app/events');es.onmessage=m=>{S=JSON.parse(m.data);draw()};es.onerror=()=>{$('err').textContent='The app stopped. Close this window and open it again.';$('err').hidden=false;$('panel').hidden=false;frame.hidden=true;$('bar').hidden=false};
 
@@ -258,13 +279,67 @@ const styleLabel=(k,bare)=>{if(k=='Up'||k=='Down'||k=='Left'||k=='Right')return 
 // show that button's style-translated name instead of the bare pin number, the same way a
 // real button element does; only fall back to "GPIO n" when the pin isn't a known button.
 const pinAction=v=>{const pins=(S.display&&S.display.pins)||[];const p=pins.find(x=>x.pin==v);return p&&p.action&&p.action!='assigned'?p.action:''};
-const maskLabel=(ty,v)=>{if(ty==4){const a=pinAction(v);return a?styleLabel(a,true):'GPIO '+v}if(ty==9)return 'HE '+v;if(ty==5)return 'Joystick';if(ty==8)return 'Decoration';const m=MASKS.find(([,tv])=>tv==ty+','+v);return m?styleLabel(m[0],true):(ty==3?'Dir ':'Btn ')+v};
+const maskLabel=(ty,v)=>{if(ty==4){const a=pinAction(v);return a?styleLabel(a,true):'GPIO '+v}if(ty==9)return 'HE '+v;if(ty==5)return 'Joystick';if(ty==8)return 'Picture';const m=MASKS.find(([,tv])=>tv==ty+','+v);return m?styleLabel(m[0],true):(ty==3?'Dir ':'Btn ')+v};
 let dispA=[],dispB=[],dispSel=null,dispDrag=null,dispLastSide='A',dispLastX=32,dispLastY=32;
 // everything the firmware can draw from a saved custom layout
 const dispEditable=el=>[2,3,4,5,8,9].includes(el.type)&&el.shape<=5;
 // Joysticks, circles, polygons and arcs are a centre plus a radius (x2); y2 is not a
 // position for them (a polygon keeps its number of sides there). The rest are two corners.
 const dispRound=el=>el.type==5||[0,3,4].includes(el.shape);
+// The buttons that add things, and what each starts as. Shape numbers are the firmware's own.
+const ADDS=[['circle','Circle','<circle cx="12" cy="12" r="8"/>'],['square','Square','<rect x="5" y="5" width="14" height="14"/>'],['pill','Pill','<rect x="2" y="7" width="20" height="10" rx="5"/>'],['polygon','Polygon','<path d="M20 12l-4 7H8l-4-7 4-7h8z"/>'],['arc','Arc','<path d="M3 17a9 9 0 0 1 18 0z"/>'],['line','Line','<path d="M4 19L20 5"/>'],['stick','Joystick','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5" class="f"/>'],['wasd','WASD keys','<path d="M9 4h6v6H9zM2 13h6v6H2zM9 13h6v6H9zM16 13h6v6h-6z"/>']];
+const SHAPES=[[0,'Circle'],[1,'Square'],[5,'Pill'],[3,'Polygon'],[4,'Arc'],[2,'Line']],SIDES=[[3,'Triangle'],[4,'Diamond'],[5,'Pentagon'],[6,'Hexagon'],[7,'7 sides'],[8,'Octagon'],[10,'10 sides'],[12,'12 sides']];
+const lim=(v,lo,hi)=>Math.max(lo,Math.min(hi,Math.round(v)));
+// A line's far end is the one thing the firmware does not squeeze when input history is on, so
+// the editor has to work out where that end really shows up.
+let dispHistWant=null; // set only once the box is clicked, so a save never changes it by accident
+const dispHist=()=>dispHistWant??!!(S.display&&S.display.history);
+const dispEnd=el=>el.shape==2&&el.type!=5&&dispHist()?[(el.x2-16)/.75,(el.y2-8)/.75]:[el.x2,el.y2];
+const dispSetEnd=(el,x,y)=>{if(el.shape==2&&el.type!=5&&dispHist()){x=x*.75+16;y=y*.75+8}el.x2=lim(x,0,255);el.y2=lim(y,0,255)};
+// The firmware skips an arc or polygon whose radius reaches past the left or top edge, so those
+// are kept inside it. (Seen in LayoutManager::drawCustomDefined.)
+const dispEdgy=el=>el.type!=5&&(el.shape==3||el.shape==4);
+function dispKeep(el){if(dispEdgy(el)){el.x2=Math.min(el.x2,63);el.x1=Math.max(el.x1,el.x2);el.y1=Math.max(el.y1,el.x2)}}
+// The firmware reads a polygon's angle as whole radians, not degrees, so a tilt in degrees has to
+// be turned into the whole number that lands closest to it. 0-359 covers every tilt to within a degree.
+const polyTurn=el=>{const p=360/el.y2;return((el.angleStart*180/Math.PI)%p+p)%p};
+function polySet(el,deg){const p=360/el.y2;let best=0,far=1e9;for(let n=0;n<360;n++){let d=Math.abs(((n*180/Math.PI)%p+p)%p-((deg%p)+p)%p);d=Math.min(d,p-d);if(d<far-1e-9){far=d;best=n}}el.angleStart=best}
+const dispBox=el=>[1,5].includes(el.shape)&&el.type!=5;
+function dispShape(el,sh){if(el.shape==sh)return;
+ const round=dispRound(el),[ex,ey]=dispEnd(el),cx=lim(round?el.x1:(el.x1+ex)/2,4,DISP_W-4),cy=lim(round?el.y1:(el.y1+ey)/2,4,DISP_H-4),r=lim(round?el.x2:Math.max(Math.abs(ex-el.x1),Math.abs(ey-el.y1))/2,3,24);
+ el.shape=sh;el.angleStart=el.angleEnd=el.closed=0;
+ if(dispRound(el)){el.x1=cx;el.y1=cy;el.x2=el.y2=r;if(sh==3){el.y2=6;polySet(el,0)}if(sh==4){el.angleStart=180;el.angleEnd=360;el.closed=1}}
+ else{const w=sh==5?r+3:r,h=sh==5?Math.max(3,Math.round(r*.6)):r;el.x1=lim(cx-w,0,DISP_W-1);el.y1=lim(sh==2?cy:cy-h,0,DISP_H-1);dispSetEnd(el,lim(cx+w,0,DISP_W-1),lim(sh==2?cy:cy+h,0,DISP_H-1));if(sh==2){el.type=8;el.value=0;el.fill=0}}
+ dispKeep(el)}
+// The clear spot nearest to where the last click was, so new things don't land on top of others.
+function dispSpot(w,h){const box=dispA.concat(dispB).filter(dispEditable).map(z=>dispBBox([z])||{minX:Math.min(z.x1,z.x2),maxX:Math.max(z.x1,z.x2),minY:Math.min(z.y1,z.y2),maxY:Math.max(z.y1,z.y2)});
+ const top=S.display?.header?9:0;let best=null,low=Infinity;
+ for(let y=h+1+top;y<=DISP_H-2-h;y++)for(let x=w+1;x<=DISP_W-2-w;x++){let hit=0;for(const b of box)hit+=Math.max(0,Math.min(b.maxX,x+w+1)-Math.max(b.minX,x-w-1))*Math.max(0,Math.min(b.maxY,y+h+1)-Math.max(b.minY,y-h-1));
+  const c=hit*1000+Math.hypot(x-dispLastX,y-dispLastY);if(c<low){low=c;best=[x,y]}}
+ return best||[64,32]}
+function dispMenu(open){const m=$('dispAddMenu'),b=$('dispAddBtn');if(!m||m.hidden==!open)return;m.hidden=!open;b.setAttribute('aria-expanded',open);if(open)m.querySelector('button').focus({preventScroll:true})}
+document.addEventListener('pointerdown',x=>{if(!x.target.closest?.('#dispAddWrap'))dispMenu(false)});
+document.addEventListener('keydown',x=>{const m=$('dispAddMenu');if(!m||m.hidden)return;if(x.key=='Escape'){dispMenu(false);$('dispAddBtn').focus()}
+ const l=[...m.querySelectorAll('button')],i=l.indexOf(document.activeElement),d={ArrowDown:1,ArrowUp:-1}[x.key];if(d){x.preventDefault();l[(i+d+l.length)%l.length].focus()}});
+// One of everything the controller can draw, some of them turned, to look at and take apart.
+let dispBefore=null;
+function dispDemo(){const T=(side,type,shape,x1,y1,x2,y2,value,o={})=>({id:'demo'+x1+'-'+y1+'-'+Date.now(),side,type,shape,x1,y1,x2,y2,value,stroke:1,fill:type==8||type==5?0:1,angleStart:0,angleEnd:0,closed:0,...o});
+ dispBefore=[dispA,dispB];const tri=T('B',2,3,90,51,10,3,64),hex=T('B',2,3,90,23,10,6,8);polySet(tri,30);polySet(hex,0);
+ dispA=[T('A',2,0,13,23,9,9,1),T('A',2,1,30,15,46,31,2),T('A',2,5,53,18,75,28,4),T('A',5,0,13,49,10,10,0),T('A',2,1,31,42,45,56,16,{angleStart:45}),T('A',2,5,54,45,74,53,128,{angleStart:315})];
+ dispB=[hex,T('B',2,4,115,28,10,10,32,{angleStart:180,angleEnd:360,closed:1}),tri,T('B',8,2,106,58,124,40,0)];
+ dispSel=null;dispGroup=null;dispGroupRefresh();renderDisp();
+ layMsg('One of every shape. Click any of them to see what you can change, or use Try it out to light them up. Nothing changes on your controller unless you save. ','good');
+ const b=document.createElement('button');b.className='lk';b.id='dispDemoBack';b.textContent='Bring my layout back';$('dispFileMsg').append(b)}
+function dispAdd(kind){layMsg('','good');let side=dispLastSide||'A';const full=z=>(z=='A'?dispA:dispB).length>=LMAX;if(full(side))side=side=='A'?'B':'A';
+ if(full(side)){layMsg(`The controller can hold ${LMAX*2} items, and this layout is full. Remove one first.`,'warn');return}
+ if(kind=='wasd'){const room=z=>LMAX-(z=='A'?dispA:dispB).length;if(room(side)<4)side=side=='A'?'B':'A';if(room(side)<4){layMsg('There is not enough room left for four keys. Remove something first.','warn');return}
+  const[cx,cy]=dispSpot(14,9),base='n'+Date.now();
+  [[0,-9,1],[-10,1,4],[0,1,2],[10,1,8]].forEach(([dx,dy,value],i)=>(side=='A'?dispA:dispB).push({id:base+'k'+i,side,type:3,x1:cx+dx-4,y1:cy+dy,x2:cx+dx+4,y2:cy+dy+8,stroke:1,fill:1,value,shape:1,angleStart:0,angleEnd:0,closed:0}));
+  dispSel=base+'k0';dispGroup=null;renderDisp();return}
+ const list=side=='A'?dispA:dispB,[x,y]=dispSpot(...({pill:[9,4],line:[6,1],stick:[10,10]}[kind]||[6,6]));
+ const id='n'+Date.now()+Math.random().toString(36).slice(2,6),el={id,side,type:2,x1:x,y1:y,x2:6,y2:6,stroke:1,fill:1,value:1,shape:0,angleStart:0,angleEnd:0,closed:0};
+ if(kind=='stick')Object.assign(el,{type:5,x2:10,y2:10,fill:0,value:0});else{const sh={circle:0,square:1,pill:5,polygon:3,arc:4,line:2}[kind];if(sh)dispShape(el,sh)}
+ list.push(el);dispSel=id;dispGroup=null;renderDisp()}
 const dispFind=id=>dispA.find(x=>x.id==id)||dispB.find(x=>x.id==id);
 // Auto-fit: a plain zoom, like zooming in on a photo. Every editable button on BOTH sides
 // grows by the same factor, around the group's own current center - not recentered into
@@ -280,7 +355,9 @@ function dispBBox(list){
  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
  els.forEach(el=>{
   if(dispRound(el)){minX=Math.min(minX,el.x1-el.x2);maxX=Math.max(maxX,el.x1+el.x2);minY=Math.min(minY,el.y1-el.x2);maxY=Math.max(maxY,el.y1+el.x2)}
-  else{minX=Math.min(minX,el.x1,el.x2);maxX=Math.max(maxX,el.x1,el.x2);minY=Math.min(minY,el.y1,el.y2);maxY=Math.max(maxY,el.y1,el.y2)}});
+  else{const[ex,ey]=dispEnd(el);let cx=(el.x1+ex)/2,cy=(el.y1+ey)/2,w=Math.abs(ex-el.x1)/2,h=Math.abs(ey-el.y1)/2;
+   if(dispBox(el)&&el.angleStart){const a=el.angleStart*Math.PI/180,C=Math.abs(Math.cos(a)),Q=Math.abs(Math.sin(a));[w,h]=[w*C+h*Q,w*Q+h*C]}
+   minX=Math.min(minX,cx-w);maxX=Math.max(maxX,cx+w);minY=Math.min(minY,cy-h);maxY=Math.max(maxY,cy+h)}});
  if(!(maxX>minX)||!(maxY>minY))return null;
  return{minX,minY,maxX,maxY,w:maxX-minX,h:maxY-minY,cx:(minX+maxX)/2,cy:(minY+maxY)/2};
 }
@@ -289,14 +366,24 @@ function dispBBox(list){
 // edges is as far as a zoom can grow before it touches the nearest one. Shared with the
 // Move/resize together drag below, which caps a manual resize the same way.
 const dispGrow=(c,lo,hi,mn,mx)=>Math.min(mn<c?(c-lo)/(c-mn):Infinity,mx>c?(hi-c)/(mx-c):Infinity);
+// How far left and right things can really go. With input history on, the controller draws the
+// layout at 3/4 size, which leaves room past both sides of the usual 128. (Down stays as it is:
+// the history line sits there.) Positions still can't go below 0, which dispRoom looks after.
+const dispWide=()=>dispHist()?[-16/.75,(DISP_W-16)/.75]:[0,DISP_W];
+// The farthest the whole group can slide from where it is. Always allows staying put.
+function dispRoom(info){const b=info.bbox,[L,R]=dispWide();let l=L-b.minX,t=-b.minY;
+ info.els.forEach(s=>{const round=dispRound(s.el),r=dispEdgy(s.el)?s.x2:0;l=Math.max(l,round?r-s.x1:-Math.min(s.x1,s.x2));t=Math.max(t,round?r-s.y1:-Math.min(s.y1,s.y2))});
+ return{l:Math.min(0,l),r:Math.max(0,R-b.maxX),t:Math.min(0,t),b:Math.max(0,DISP_H-b.maxY)}}
+// The most the group can grow around its middle, never less than its present size.
+function dispMost(info,m=0){const b=info.bbox,[L,R]=dispWide();let k=Math.min(dispGrow(b.cx,L+m,R-m,b.minX,b.maxX),dispGrow(b.cy,m,DISP_H-m,b.minY,b.maxY));
+ info.els.forEach(s=>{const round=dispRound(s.el),r=dispEdgy(s.el)?s.x2:0,x=round?s.x1-r:Math.min(s.x1,s.x2),y=round?s.y1-r:Math.min(s.y1,s.y2);if(x<b.cx)k=Math.min(k,b.cx/(b.cx-x));if(y<b.cy)k=Math.min(k,b.cy/(b.cy-y))});return Math.max(1,k)}
 function dispAutoFit(){dispGroup=null;
  const list=dispA.concat(dispB),bbox=dispBBox(list);if(!bbox){renderDisp();return}
- const m=2,x0=m,x1=DISP_W-m,y0=m,y1=DISP_H-m;
- const scale=Math.max(1,Math.min(dispGrow(bbox.cx,x0,x1,bbox.minX,bbox.maxX),dispGrow(bbox.cy,y0,y1,bbox.minY,bbox.maxY)));
- list.filter(dispEditable).forEach(el=>{
+ const scale=dispMost(dispGroupSnap(),2);
+ list.filter(dispEditable).forEach(el=>{const[ex,ey]=dispEnd(el);
   el.x1=Math.round(bbox.cx+(el.x1-bbox.cx)*scale);el.y1=Math.round(bbox.cy+(el.y1-bbox.cy)*scale);
   if(dispRound(el))el.x2=Math.max(1,Math.round(el.x2*scale));
-  else{el.x2=Math.round(bbox.cx+(el.x2-bbox.cx)*scale);el.y2=Math.round(bbox.cy+(el.y2-bbox.cy)*scale)}});
+  else dispSetEnd(el,bbox.cx+(ex-bbox.cx)*scale,bbox.cy+(ey-bbox.cy)*scale);dispKeep(el)});
  renderDisp()}
 // Group mode: every loaded button on BOTH sides becomes one unit you can drag to move or
 // drag a corner handle to resize, together - the whole picture at once, not one side at a
@@ -307,7 +394,7 @@ function dispAutoFit(){dispGroup=null;
 let dispGroup=null,dispGroupDrag=null;
 function dispGroupSnap(){
  const list=dispA.concat(dispB),bbox=dispBBox(list);if(!bbox)return null;
- return{bbox,els:list.filter(dispEditable).map(el=>({el,x1:el.x1,y1:el.y1,x2:el.x2,y2:el.y2}))};
+ return{bbox,els:list.filter(dispEditable).map(el=>{const[x2,y2]=dispEnd(el);return{el,x1:el.x1,y1:el.y1,x2,y2}})};
 }
 // The button's own label is set here directly, not through the big HTML template - that
 // template only gets re-painted when something else about the page changes, which would
@@ -324,24 +411,24 @@ function dispGroupToggle(){if(dispGroup)dispGroupOff();else dispGroupOn()}
 // midline on purpose (that's the point of doing both sides at once), so the only real edge
 // left to respect is the screen itself.
 const dispPt=(svg,cx,cy)=>{const p=svg.createSVGPoint();p.x=cx;p.y=cy;return p.matrixTransform(svg.getScreenCTM().inverse())};
-function dispShell(){return `<p class="dim">This is what your controller's screen will show, pixel for pixel. Drag a button or joystick to move it, drag its pink handle to resize it, or switch to Try it out to press things. To open a layout file, drop it anywhere on this page. Nothing changes on your controller until you click Save.</p>
+function dispShell(){return `<p class="dim">This is what your controller's screen will show, pixel for pixel. Add a shape, drag it to move it, drag its pink handle to resize it, or switch to Try it out to press things. To open a layout file, drop it anywhere on this page. Nothing changes on your controller until you click Save.</p>
 <div id="dispUnsupported" class="note warn" hidden>This needs GP2040-CE firmware v0.8.0 or newer. <button class="lk" id="dispGoUpdate">Check for an update</button></div>
 <div id="dispEditor">
 <div class="row" style="margin-top:0;align-items:center">
 <label>Start from a preset <select id="dispPresetA"></select></label>
 <label><select id="dispPresetB"></select></label>
-<button class="btn" id="dispUsePreset">Use preset</button>
-</div>
-<div class="row" style="align-items:center"><button class="btn" id="dispReload">Reload from controller</button><button class="btn" id="dispAdd">Add a button</button><button class="btn" id="dispAddStick">Add a joystick</button><button class="btn" id="dispAutoFit">Auto-fit layout</button><button class="btn" id="dispGroupBtn">Move/resize together</button><button class="btn go" id="dispSave">Save to controller</button>
-<label style="margin-left:auto">Button labels <select id="dispLabelStyle">${Object.entries(BUTTONS).map(([k,v])=>`<option value="${k}" ${k==dispStyleKey()?'selected':''}>${v.label}</option>`).join('')}</select></label></div>
-<div class="row" style="align-items:center"><button class="btn" id="dispTryBtn" aria-pressed="false">Try it out</button><label class="c"><input type="checkbox" id="dispPixels" checked> Real screen pixels</label><label class="c"><input type="checkbox" id="dispStatus" checked> Show the status line</label><button class="btn" id="dispExport" style="margin-left:auto">Save as a file</button><button class="btn" id="dispImport">Open a file</button><input type="file" id="dispFile" accept=".json,application/json" hidden></div>
+<button class="btn" id="dispUsePreset">Use preset</button><button class="btn" id="dispDemo">All shapes demo</button></div>
+<div class="row"><div id="dispAddWrap"><button class="btn" id="dispAddBtn" aria-haspopup="true" aria-expanded="false" aria-controls="dispAddMenu">+ Add a shape</button><div id="dispAddMenu" role="group" aria-label="Shapes" hidden>${ADDS.map(([k,t,d])=>`<button data-add="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${t}</button>`).join('')}</div></div><button class="btn" id="dispAutoFit">Auto-fit layout</button><button class="btn" id="dispGroupBtn">Move/resize together</button><button class="btn" id="dispReload">Reload from controller</button><button class="btn go" id="dispSave">Save to controller</button>
+<label class="dim" style="margin-left:auto">Button labels <select id="dispLabelStyle">${Object.entries(BUTTONS).map(([k,v])=>`<option value="${k}" ${k==dispStyleKey()?'selected':''}>${v.label}</option>`).join('')}</select></label></div>
+<div class="row"><label class="c"><input type="checkbox" id="dispPixels" checked> Real screen pixels</label><label class="c"><input type="checkbox" id="dispHistory"> Input history</label><button class="btn" id="dispExport" style="margin-left:auto">Save as a file</button><button class="btn" id="dispImport">Open a file</button><input type="file" id="dispFile" accept=".json,application/json" hidden></div>
 <div id="dispFileBox" class="card" style="margin:16px 0 0" hidden><div class="cb"><p id="dispFileName"></p><canvas class="bkprev" data-done="1" id="dispFilePrev" width="128" height="64" role="img" aria-label="Screen layout in this file"></canvas><p class="dim" id="dispFileInfo"></p><div class="row"><button class="btn go" id="dispFileUse">Use this layout</button><button class="btn" id="dispFileNo">Cancel</button></div></div></div>
+<p id="dispAway" class="note warn" hidden>Your controller is not in settings mode, so nothing can be saved to it right now. Your layout stays here. Plug it in normally and use Try it out to see your real presses, or hold Start while plugging it in to save.</p>
 <p id="dispFileMsg" class="note" hidden></p>
 <p id="dispMsg" class="note good" hidden></p>
 <p id="dispLoading" class="dim">Loading your screen…</p>
 <div id="dispStage" hidden style="margin-top:16px;display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
-<div id="dispWrap"><canvas id="dispOled" width="${DISP_W}" height="${DISP_H}"></canvas><svg id="dispSvg" viewBox="-0.5 -0.5 ${DISP_W} ${DISP_H}" style="width:${DISP_W*DISP_SCALE}px;height:${DISP_H*DISP_SCALE}px;touch-action:none;display:block"></svg></div>
-<div id="dispProps"><p class="dim">Click a button or joystick on the screen to edit it.</p></div>
+<div><div id="dispWrap"><canvas id="dispOled" width="${DISP_W}" height="${DISP_H}"></canvas><svg id="dispSvg" viewBox="-0.5 -0.5 ${DISP_W} ${DISP_H}" style="width:${DISP_W*DISP_SCALE}px;height:${DISP_H*DISP_SCALE}px;touch-action:none;display:block"></svg></div><p class="dim" id="dispCount"></p></div>
+<div id="dispProps"></div>
 </div></div>`}
 function dispRenderOne(svg,el){dispPaint();const ns='http://www.w3.org/2000/svg';
  let g=svg.querySelector(`g[data-id="${CSS.escape(el.id)}"]`);
@@ -350,11 +437,17 @@ function dispRenderOne(svg,el){dispPaint();const ns='http://www.w3.org/2000/svg'
  if(!dispEditable(el)){const c=document.createElementNS(ns,'circle');c.setAttribute('cx',el.x1);c.setAttribute('cy',el.y1);c.setAttribute('r',1.5);c.setAttribute('class','dispfixed');g.appendChild(c);return}
  let shape,hx,hy;
  if(dispRound(el)){shape=document.createElementNS(ns,'circle');shape.setAttribute('cx',el.x1);shape.setAttribute('cy',el.y1);shape.setAttribute('r',Math.max(el.x2,1));hx=el.x1+el.x2*.7;hy=el.y1+el.x2*.7}
+ else if(el.shape==2){const[ex,ey]=dispEnd(el);shape=document.createElementNS(ns,'line');shape.setAttribute('x1',el.x1);shape.setAttribute('y1',el.y1);shape.setAttribute('x2',ex);shape.setAttribute('y2',ey);hx=ex;hy=ey}
  else{const x=Math.min(el.x1,el.x2),y=Math.min(el.y1,el.y2),w=Math.abs(el.x2-el.x1)||1,h=Math.abs(el.y2-el.y1)||1;
   shape=document.createElementNS(ns,'rect');shape.setAttribute('x',x);shape.setAttribute('y',y);shape.setAttribute('width',w);shape.setAttribute('height',h);
   if(el.shape==5)shape.setAttribute('rx',Math.min(w,h)/2);hx=el.x2;hy=el.y2}
- if(!dispRound(el)&&el.angleStart)shape.setAttribute('transform',`rotate(${el.angleStart} ${(el.x1+el.x2)/2} ${(el.y1+el.y2)/2})`);
- const sel=dispSel==el.id&&!dispTry;shape.setAttribute('class','dispshape'+(sel?' sel':'')+(el.shape==2?' displine':''));shape.dataset.id=el.id;g.appendChild(shape);
+ if(dispBox(el)&&el.angleStart){const mx=(el.x1+el.x2)/2,my=(el.y1+el.y2)/2,a=el.angleStart*Math.PI/180,C=Math.cos(a),Q=Math.sin(a),u=hx-mx,v=hy-my;shape.setAttribute('transform',`rotate(${el.angleStart} ${mx} ${my})`);hx=mx+u*C-v*Q;hy=my+u*Q+v*C}
+ const sel=dispSel==el.id&&!dispTry;shape.setAttribute('class','dispshape'+(sel?' sel':'')+(el.shape==2?' displine':''));shape.dataset.id=el.id;
+ // polygons and arcs answer to a click anywhere in their circle; this is the outline itself
+ if(dispEdgy(el)){shape.classList.add('hit');const d=document.createElementNS(ns,'path'),at=a=>`${el.x1+el.x2*Math.cos(a)} ${el.y1+el.x2*Math.sin(a)}`,pts=[];
+  if(el.shape==3)for(let i=0;i<el.y2;i++)pts.push(at(i*2*Math.PI/el.y2+el.angleStart));else{const n=48;for(let i=0;i<=n;i++)pts.push(at((el.angleStart+(el.angleEnd-el.angleStart)*i/n)*Math.PI/180));if(el.closed)pts.push(`${el.x1} ${el.y1}`)}
+  d.setAttribute('d','M'+pts.join('L')+(el.shape==3||el.closed?'Z':''));d.setAttribute('class','dispdraw'+(sel?' sel':''));if(el.shape==4&&!el.closed)d.style.fill='none';g.appendChild(d)}
+ g.appendChild(shape);
  if(el.type==5){shape.dataset.lever='1';const k=document.createElementNS(ns,'circle');k.setAttribute('cx',el.x1);k.setAttribute('cy',el.y1);k.setAttribute('r',el.x2*.75);k.setAttribute('class','dispknob');g.appendChild(k)}
  // A resize handle on every button at once is what made this screen hard to read once
  // buttons sit close together - the dots ran together with the spacing between them. Same
@@ -362,9 +455,9 @@ function dispRenderOne(svg,el){dispPaint();const ns='http://www.w3.org/2000/svg'
  if(sel){const handle=document.createElementNS(ns,'circle');handle.setAttribute('cx',hx);handle.setAttribute('cy',hy);handle.setAttribute('r',1.4);handle.setAttribute('class','disphandle');handle.dataset.id=el.id;handle.dataset.h='1';g.appendChild(handle)}
  // Showing every button's label at once is what made this screen look cluttered - only the
  // selected one gets a floating label now. Others still show their name in the side panel on hover.
- if(sel){const lbl=document.createElementNS(ns,'text');lbl.setAttribute('x',el.x1);lbl.setAttribute('y',dispRound(el)?el.y1-el.x2-1.5:Math.min(el.y1,el.y2)-1.5);lbl.setAttribute('text-anchor','middle');lbl.setAttribute('class','displbl');lbl.textContent=maskLabel(el.type,el.value);g.appendChild(lbl)}
+ if(sel){const lbl=document.createElementNS(ns,'text');const[ex,ey]=dispEnd(el);lbl.setAttribute('x',dispRound(el)?el.x1:(el.x1+ex)/2);lbl.setAttribute('y',dispRound(el)?el.y1-el.x2-1.5:Math.min(el.y1,ey)-1.5);lbl.setAttribute('text-anchor','middle');lbl.setAttribute('class','displbl');lbl.textContent=maskLabel(el.type,el.value);g.appendChild(lbl)}
  else shape.appendChild(Object.assign(document.createElementNS(ns,'title'),{textContent:maskLabel(el.type,el.value)}))}
-function renderDisp(){const svg=$('dispSvg');if(!svg)return;dispPaint();
+function renderDisp(){const svg=$('dispSvg');if(!svg)return;dispPaint();{const c=$('dispCount'),n=dispA.length+dispB.length;if(c)c.textContent=`${n} of ${LMAX*2} items.`+(dispHist()?' Input history is on, so the controller draws your layout smaller to make room for that line at the bottom.':'');const k=$('dispHistory');if(k)k.checked=dispHist()}
  [...svg.querySelectorAll('g')].forEach(g=>g.remove());
  dispA.concat(dispB).forEach(el=>dispRenderOne(svg,el));
  if(dispGroup){
@@ -378,17 +471,39 @@ function renderDisp(){const svg=$('dispSvg');if(!svg)return;dispPaint();
   svg.appendChild(g)}
  if(dispTry)dispTryInfo();else showProps(dispSel?dispFind(dispSel):null)}
 function showProps(el){const p=$('dispProps');if(!p)return;
- if(!el){p.innerHTML='<p class="dim">Click a button or joystick on the screen to edit it.</p>';return}
+ if(dispGroup){const m=dispRoom(dispGroup),tx=m.r-m.l<10,ty=m.b-m.t<10,why=dispHist()?' The status line is above it and the input history line is below it, so it has to stay between them. If you don\'t use input history, untick it above to get the full screen.':'';
+  p.innerHTML=`<div class="card"><div class="ch"><h2>Everything together</h2></div><div class="cb"><p>Drag the blue box to move the whole layout. Drag its corner to make it bigger or smaller.</p>${tx||ty?`<p class="note warn" id="dispTight" style="margin:0">There is not much room to move it ${tx&&ty?'in any direction':tx?'left or right':'up or down'}, because it already fills ${tx&&ty?'the screen':tx?'the width of the screen':'the height of the screen'}.${ty?why:''} Make it smaller with the corner first, then move it.</p>`:''}</div></div>`;return}
+ if(!el){p.innerHTML='<div class="card"><div class="cb" style="text-align:center;padding:36px 20px"><strong>Nothing selected</strong><p class="dim" style="margin:4px 0 0">Click any shape on the screen to change its shape, turn it, or pick its button.</p></div></div>';return}
  if(!dispEditable(el)){p.innerHTML='<div class="card"><div class="cb"><p class="dim">This is part of the existing screen art and can\'t be edited here.</p></div></div>';return}
- if(el.type==5||el.type==8){const m=(el.value&~24)||32,o=(v,t)=>`<option value="${v}" ${m==v?'selected':''}>${t}</option>`;
-  p.innerHTML=`<div class="card"><div class="cb"><p><strong>${maskLabel(el.type,el.value)}</strong> &middot; ${el.side=='A'?'left':'right'} side</p>${el.type==5?`<label>Moves with<br><select id="dpLever">${o(32,'Up, Down, Left, Right')}${o(1,'Final direction sent to the game')}${o(2,'Left analog stick')}${o(4,'Right analog stick')}${[1,2,4,32].includes(m)?'':o(m,'Current setting')}</select></label>`:'<p class="dim">Part of the picture. It does not react to buttons.</p>'}<div class="row"><button class="btn" id="dpRemove">Remove</button></div></div></div>`;return}
- const cur=el.type+','+el.value,isPin=el.type==4,pins=(S.display&&S.display.pins)||[],known=pins.some(x=>x.pin==el.value);
- p.innerHTML=`<div class="card"><div class="cb"><p><strong>${e(maskLabel(el.type,el.value))}</strong> &middot; ${el.side=='A'?'left':'right'} side</p>
- <label>Input<br><select id="dpSrc"><option value="btn" ${!isPin?'selected':''}>Gamepad button</option><option value="pin" ${isPin?'selected':''}>A specific GPIO pin</option></select></label>
- <div id="dpBtnWrap" ${isPin?'hidden':''}><label>Button<br><select id="dpVal">${MASKS.map(([k,v])=>`<option value="${v}" ${v==cur?'selected':''}>${e(styleLabel(k))}</option>`).join('')}</select></label></div>
- <div id="dpPinWrap" ${isPin?'':'hidden'}><label>Pin<br><select id="dpPin">${pins.map(x=>`<option value="${x.pin}" ${isPin&&el.value==x.pin?'selected':''}>GPIO ${x.pin} (${e(x.action)})</option>`).join('')}<option value="other" ${isPin&&!known?'selected':''}>Other pin number…</option></select></label>
- <label id="dpPinOtherWrap" ${isPin&&!known?'':'hidden'}>Pin number (0-29)<br><input type="number" id="dpPinOther" min="0" max="29" value="${isPin?el.value:0}"></label></div>
- <div class="row"><button class="btn" id="dpRemove">Remove</button></div></div></div>`}
+ const row=(t,c)=>`<label class="fr"><span>${t}</span>${c}</label>`,sel=(id,o,v)=>`<select id="${id}">${o.map(([k,t])=>`<option value="${k}" ${k==v?'selected':''}>${e(t)}</option>`).join('')}</select>`;
+ const range=(id,t,v,max,min=0,step=1)=>row(`${t} <output id="${id}Out">${Math.round(v)}&deg;</output>`,`<input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}">`);
+ const head=`<div class="ch"><h2>${e(maskLabel(el.type,el.value))}</h2><button class="btn del" id="dpRemove">Remove</button></div>`;
+ if(el.type==5){const m=(el.value&~24)||32,o=[[32,'Up, Down, Left, Right'],[1,'Final direction sent to the game'],[2,'Left analog stick'],[4,'Right analog stick']];if(!o.some(z=>z[0]==m))o.push([m,'Current setting']);
+  p.innerHTML=`<div class="card">${head}<div class="cb">${row('Moves with',sel('dpLever',o,m))}</div></div>`;return}
+ const art=el.type==8,isPin=el.type==4,he=el.type==9,cur=el.type+','+el.value,pins=(S.display&&S.display.pins)||[],known=pins.some(x=>x.pin==el.value);let h='';
+ h+=row('Shape',sel('dpShape',SHAPES,el.shape));
+ if(el.shape==3){const o=SIDES.slice();if(!o.some(z=>z[0]==el.y2))o.push([el.y2,el.y2+' sides']);h+=row('Sides',sel('dpSides',o,el.y2))+range('dpTurn','Rotate',polyTurn(el),Math.floor(360/el.y2)-1)}
+ if(dispBox(el))h+=range('dpRot','Rotate',el.angleStart%360,355,0,5);
+ if(el.shape==4)h+=range('dpRot','Rotate',el.angleStart%360,355,0,5)+range('dpLen','Length',lim(el.angleEnd-el.angleStart,10,360),360,10,5)+row('Close the shape',`<input type="checkbox" id="dpClosed" ${el.closed?'checked':''}>`);
+ if(el.shape!=2&&!he)h+=row('Use it as',sel('dpRole',[['btn','A button that lights up'],['art','Just part of the picture']],art?'art':'btn'));
+ if(art&&el.shape!=2)h+=row('Filled in',`<input type="checkbox" id="dpFill" ${el.fill?'checked':''}>`);
+ if(el.shape==2)h+='<p class="dim" style="margin:0">Lines are part of the picture. The controller never lights them up.</p>';
+ if(!art&&!he)h+=row('Input',sel('dpSrc',[['btn','Gamepad button'],['pin','A specific GPIO pin']],isPin?'pin':'btn'))+
+ `<div id="dpBtnWrap" ${isPin?'hidden':''}>${row('Button',sel('dpVal',MASKS.map(([k,v])=>[v,styleLabel(k)]),cur))}</div>
+ <div id="dpPinWrap" ${isPin?'':'hidden'}>${row('Pin',sel('dpPin',pins.map(x=>[x.pin,`GPIO ${x.pin} (${x.action})`]).concat([['other','Other pin number…']]),isPin&&!known?'other':el.value))}
+ <div id="dpPinOtherWrap" ${isPin&&!known?'':'hidden'}>${row('Pin number (0-29)',`<input type="number" id="dpPinOther" min="0" max="29" value="${isPin?el.value:0}">`)}</div></div>`;
+ p.innerHTML=`<div class="card">${head}<div class="cb">${h}</div></div>`}
+// Sliders and boxes in the panel. The panel is left standing while a slider is dragged.
+document.addEventListener('input',x=>{const el=dispSel&&dispFind(dispSel),id=x.target.id,v=+x.target.value;if(!el||!['dpRot','dpTurn','dpLen'].includes(id))return;
+ const len=el.angleEnd-el.angleStart;if(id=='dpTurn')polySet(el,v);else if(id=='dpLen')el.angleEnd=el.angleStart+v;else{el.angleStart=v;if(el.shape==4)el.angleEnd=v+lim(len,10,360)}
+ $(id+'Out').textContent=v+'°';dispRenderOne($('dispSvg'),el)});
+document.addEventListener('change',x=>{const el=dispSel&&dispFind(dispSel),t=x.target;if(!el)return;
+ if(t.id=='dpShape')dispShape(el,+t.value);
+ else if(t.id=='dpSides'){el.y2=+t.value;polySet(el,0)}
+ else if(t.id=='dpClosed')el.closed=t.checked?1:0;
+ else if(t.id=='dpFill')el.fill=t.checked?1:0;
+ else if(t.id=='dpRole'){if(t.value=='art'){el.type=8;el.value=0;el.fill=0}else{el.type=2;el.value=1;el.fill=1}}
+ else return;renderDisp()});
 // ---- Try it out: fake presses, drawn the way the firmware draws real ones ----
 let dispTry=false,dispHeld=new Map(); // pointerId -> {el} for a button, or {el,x,y} for a joystick
 const DIRS={Up:[0,-1],Down:[0,1],Left:[-1,0],Right:[1,0]};
@@ -396,7 +511,14 @@ const DIRS={Up:[0,-1],Down:[0,1],Left:[-1,0],Right:[1,0]};
 // when they are really the same button, as they would on the controller.
 const dispKey=el=>{if(el.type==4)return pinAction(el.value)||'pin'+el.value;if(el.type==9)return 'he'+el.value;const m=MASKS.find(([,v])=>v==el.type+','+el.value);return m?m[0]:el.type+','+el.value};
 const leverMode=el=>{const m=el.value||32;return m&33?'dpad':m&2?'L':m&4?'R':''};
-function dispInput(){const on=new Set(),st={L:null,R:null};
+// A real controller, plugged in to play. GP2040-CE's XInput, PS4, PS5 and Switch modes reach the
+// browser with the standard button order; anything else is left alone rather than guessed at.
+const PADS=['B1','B2','B3','B4','L1','R1','L2','R2','S1','S2','L3','R3','Up','Down','Left','Right','A1','A2'];
+let padNow=null,padLast='';
+function padRead(){let any=null;try{for(const p of navigator.getGamepads?.()||[]){if(!p||!p.connected)continue;any=any||{odd:1};if(p.mapping!='standard')continue;
+  return{on:PADS.filter((k,i)=>p.buttons[i]&&(p.buttons[i].pressed||p.buttons[i].value>.3)),ax:p.axes.slice(0,4).map(v=>Math.round(v*32)/32)}}}catch{}return any}
+function padLoop(){if(!dispTry||!$('dispSvg')||tab!='display'){padNow=null;padLast='';return}const p=padRead(),k=JSON.stringify(p);if(k!=padLast){padNow=p;padLast=k;dispPaint();dispTryInfo()}requestAnimationFrame(padLoop)}
+function dispInput(){const on=new Set(),st={L:null,R:null};if(padNow?.on){padNow.on.forEach(k=>on.add(k));const f=(x,y)=>Math.hypot(x||0,y||0)<.12?null:{x:Math.min(65535,Math.round(32768+x*32768)),y:Math.min(65535,Math.round(32768+y*32768))};st.L=f(padNow.ax[0],padNow.ax[1]);st.R=f(padNow.ax[2],padNow.ax[3])}
  dispHeld.forEach(h=>{if(h.el.type!=5){on.add(dispKey(h.el));return}
   const k=leverMode(h.el),v=h.el.value||32,x=v&8?-h.x:h.x,y=v&16?-h.y:h.y; // undo the element's own flip so it follows the mouse
   if(k=='dpad'){if(x<-.38)on.add('Left');if(x>.38)on.add('Right');if(y<-.38)on.add('Up');if(y>.38)on.add('Down')}
@@ -405,7 +527,7 @@ function dispInput(){const on=new Set(),st={L:null,R:null};
  return{...st,on,dpad:d,lit:el=>on.has(dispKey(el))}}
 // With input history on, the firmware draws the layout at 3/4 size (x*.75+16, y*.75+8). The
 // invisible click shapes have to be squeezed the same way or they drift off their buttons.
-function dispView(){const svg=$('dispSvg');if(!svg)return;const v=S.display&&S.display.history?`${-16.5/.75} ${-8.5/.75} ${DISP_W/.75} ${DISP_H/.75}`:`-0.5 -0.5 ${DISP_W} ${DISP_H}`;if(svg.getAttribute('viewBox')!=v)svg.setAttribute('viewBox',v)}
+function dispView(){const svg=$('dispSvg');if(!svg)return;const v=dispHist()?`${-16.5/.75} ${-8.5/.75} ${DISP_W/.75} ${DISP_H/.75}`:`-0.5 -0.5 ${DISP_W} ${DISP_H}`;if(svg.getAttribute('viewBox')!=v)svg.setAttribute('viewBox',v)}
 // ---- Layout files: save the layout being edited, or open one someone shared ----
 // Each side is a list in the exact format GP2040-CE's own configurator takes in its Custom
 // Layout boxes, so either half can also be pasted there. Buttons tied to a wiring pin are saved
@@ -446,7 +568,7 @@ async function layoutOpen(f){layFile=null;$('dispFileBox').hidden=true;layMsg(''
   if(!(d.A||[]).length&&!(d.B||[]).length)throw 'it is empty'
  }catch(x){layMsg(`Could not open ${f.name}: ${typeof x=='string'?x:'it could not be read'}.`,'bad');return}
  layFile=d;const D=S.display||{},l=(d.A||dispA).concat(d.B||dispB),n=(d.A||[]).concat(d.B||[]);
- oledTo($('dispFilePrev'),OLED.draw(l,{},!!D.history,D.header||''));$('dispFileName').innerHTML='<strong>'+e(f.name)+'</strong>';
+ oledTo($('dispFilePrev'),OLED.draw(l,{},dispHist(),D.header||''));$('dispFileName').innerHTML='<strong>'+e(f.name)+'</strong>';
  $('dispFileInfo').textContent=(d.A&&d.B?'This replaces the layout in the editor.':`This file is one half. It replaces the ${d.A?'left':'right'} side in the editor.`)+(layPins(n).length?' '+layPinNote(layPins(n)):'');$('dispFileBox').hidden=false}
 // Dropping a layout file anywhere on the Screen Layout tab is the same as Open a file. Drops are
 // always caught, on every tab, or the window would leave the app and show the file instead.
@@ -463,12 +585,12 @@ async function bkSync(){const c=document.querySelector('.bkprev[data-id]');if(!c
  oledTo(c,OLED.draw((d.elementsA||[]).concat(d.elementsB||[]),{},!!d.history,d.header||''));c.hidden=false;m.textContent='This is the screen layout you would get.'}
 function oledTo(c,b){const g=c.getContext('2d'),im=g.createImageData(DISP_W,DISP_H);for(let i=0;i<b.length;i++){im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=b[i]*255;im.data[i*4+3]=255}g.putImageData(im,0,0)}
 function dispPaint(){dispView();const c=$('dispOled');if(!c)return;const d=S.display||{};
- const b=OLED.draw(dispA.concat(dispB),dispTry?dispInput():{},!!d.history,$('dispStatus')?.checked?d.header||'':'');oledTo(c,b)}
+ const b=OLED.draw(dispA.concat(dispB),dispTry?dispInput():{},dispHist(),d.header||'');oledTo(c,b)}
 function dispTryInfo(){const p=$('dispProps');if(!p)return;const i=dispInput(),n=[...i.on].map(k=>curStyle()[k]?styleLabel(k,true):k.replace(/^pin/,'GPIO ').replace(/^he/,'HE '));
  if(i.L)n.push('Left stick');if(i.R)n.push('Right stick');
- p.innerHTML=`<p>Hold the mouse on a button to press it. Drag a joystick to move it.</p><p class="dim">Pressed: <strong id="dispPressed">${n.length?e(n.join(', ')):'nothing'}</strong></p><p class="dim">This is a simulation. It doesn't read your controller.</p>`}
-function dispTrySet(v){dispTry=v;dispHeld.clear();dispSel=null;dispGroup=null;dispDrag=null;renderDisp();dispGroupRefresh();dispTryRefresh()}
-function dispTryRefresh(){const b=$('dispTryBtn');if(!b)return;b.textContent=dispTry?'Back to editing':'Try it out';b.classList.toggle('go',dispTry);b.setAttribute('aria-pressed',dispTry);$('dispWrap').classList.toggle('try',dispTry);['dispAdd','dispAddStick','dispAutoFit','dispGroupBtn'].forEach(i=>{$(i).disabled=dispTry});
+ p.innerHTML=`<p>Hold the mouse on a button to press it. Drag a joystick to move it.</p><p>Or use your keyboard: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> for directions, <kbd>U</kbd> <kbd>I</kbd> <kbd>O</kbd> <kbd>P</kbd> for the top row and <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> <kbd>;</kbd> for the bottom row.</p><p class="dim">Pressed: <strong id="dispPressed">${n.length?e(n.join(', ')):'nothing'}</strong></p><p class="dim">${padNow?.on?'Your controller is connected. Press its buttons to see them light up here.':padNow?.odd?'A controller is plugged in, but its input mode uses a button order this app does not know. Switch it to XInput to see your presses here.':S.board?'To see your real presses, unplug the controller and plug it back in normally. This layout stays open.':'Press any button on your controller to connect it.'}</p>`}
+function dispTrySet(v){const was=dispTry;dispTry=v;if(v&&!was)requestAnimationFrame(padLoop);dispHeld.clear();dispSel=null;dispGroup=null;dispDrag=null;renderDisp();dispGroupRefresh();dispTryRefresh()}
+function dispTryRefresh(){const b=$('dispTryBtn');if(!b)return;b.hidden=!layReady();if(!$('dispStage'))return;b.textContent=dispTry?'Back to editing':'Try it out';b.classList.toggle('go',dispTry);b.setAttribute('aria-pressed',dispTry);$('dispWrap').classList.toggle('try',dispTry);dispMenu(false);['dispAutoFit','dispGroupBtn','dispAddBtn','dispDemo'].forEach(i=>{$(i).disabled=dispTry});
  $('dispPixels').disabled=dispTry;$('dispWrap').classList.toggle('smooth',!dispTry&&!$('dispPixels').checked)}
 function dispPull(ev,el){const pt=dispPt($('dispSvg'),ev.clientX,ev.clientY),r=el.x2*.75||1;let x=(pt.x-el.x1)/r,y=(pt.y-el.y1)/r;const n=Math.hypot(x,y);if(n>1){x/=n;y/=n}return{el,x,y}}
 function wireTry(){
@@ -480,6 +602,11 @@ function wireTry(){
  const up=ev=>{if(dispHeld.delete(ev.pointerId)&&$('dispSvg'))upd()};
  document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);window.addEventListener('blur',()=>{if(dispHeld.size){dispHeld.clear();if($('dispSvg'))upd()}})}
 wireTry();
+// Keyboard for Try it out, laid out like a leverless: left hand directions, right hand two rows.
+const TKEYS={KeyW:'Up',KeyA:'Left',KeyS:'Down',KeyD:'Right',ArrowUp:'Up',ArrowLeft:'Left',ArrowDown:'Down',ArrowRight:'Right',KeyU:'B3',KeyI:'B4',KeyO:'R1',KeyP:'L1',KeyJ:'B1',KeyK:'B2',KeyL:'R2',Semicolon:'L2'};
+const TVAL=k=>MASKS.find(([n])=>n==k)[1].split(',').map(Number);
+document.addEventListener('keydown',ev=>{const k=TKEYS[ev.code];if(!k||!dispTry||tab!='display'||!$('dispSvg')||ev.ctrlKey||ev.metaKey||ev.altKey||/^(SELECT|INPUT|TEXTAREA)$/.test(ev.target.tagName))return;ev.preventDefault();if(ev.repeat)return;const[type,value]=TVAL(k);dispHeld.set('k'+ev.code,{el:{type,value}});dispPaint();dispTryInfo()});
+document.addEventListener('keyup',ev=>{if(dispHeld.delete('k'+ev.code)&&$('dispSvg')){dispPaint();dispTryInfo()}});
 function wireDisp(){
  document.addEventListener('pointerdown',ev=>{const svg=$('dispSvg');if(!svg||dispTry)return;
   if(ev.target==svg){const pt=dispPt(svg,ev.clientX,ev.clientY);dispLastSide=pt.x<64?'A':'B';dispLastX=Math.round(pt.x);dispLastY=Math.round(pt.y);dispSel=null;showProps(null);renderDisp();return}
@@ -490,33 +617,39 @@ function wireDisp(){
   const id=ev.target.dataset?.id;if(!id)return;const el=dispFind(id);if(!el||!dispEditable(el))return;
   dispSel=id;showProps(el);renderDisp();
   const pt=dispPt(svg,ev.clientX,ev.clientY);
-  dispDrag={id,mode:ev.target.dataset.h?'resize':'move',sx:pt.x,sy:pt.y,ox1:el.x1,oy1:el.y1,ox2:el.x2,oy2:el.y2};
+  dispDrag={id,mode:ev.target.dataset.h?'resize':'move',sx:pt.x,sy:pt.y,ox1:el.x1,oy1:el.y1,ox2:dispEnd(el)[0],oy2:dispEnd(el)[1]};
   ev.preventDefault()});
  document.addEventListener('pointermove',ev=>{
   if(dispGroupDrag){const svg=$('dispSvg');if(!svg)return;
    const pt=dispPt(svg,ev.clientX,ev.clientY);const{mode,sx,sy,info}=dispGroupDrag,b=info.bbox;
-   const x0=0,x1=DISP_W,y0=0,y1=DISP_H; // the whole screen - the group can cross the midline on purpose
    if(mode=='move'){
     let dx=pt.x-sx,dy=pt.y-sy;
-    dx=Math.max(x0-b.minX,Math.min(x1-b.maxX,dx));dy=Math.max(y0-b.minY,Math.min(y1-b.maxY,dy));
+    const m=dispRoom(info);dx=Math.max(m.l,Math.min(m.r,dx));dy=Math.max(m.t,Math.min(m.b,dy));
     info.els.forEach(s=>{s.el.x1=Math.round(s.x1+dx);s.el.y1=Math.round(s.y1+dy);
-     if(!dispRound(s.el)){s.el.x2=Math.round(s.x2+dx);s.el.y2=Math.round(s.y2+dy)}})
+     if(!dispRound(s.el))dispSetEnd(s.el,s.x2+dx,s.y2+dy);dispKeep(s.el)})
    }else{
     const dist0=Math.hypot(b.maxX-b.cx,b.maxY-b.cy)||1,dist1=Math.hypot(pt.x-b.cx,pt.y-b.cy);
-    const maxScale=Math.min(dispGrow(b.cx,x0,x1,b.minX,b.maxX),dispGrow(b.cy,y0,y1,b.minY,b.maxY));
+    const maxScale=dispMost(info);
     const scale=Math.max(.1,Math.min(dist1/dist0,maxScale));
     info.els.forEach(s=>{s.el.x1=Math.round(b.cx+(s.x1-b.cx)*scale);s.el.y1=Math.round(b.cy+(s.y1-b.cy)*scale);
      if(dispRound(s.el))s.el.x2=Math.max(1,Math.round(s.x2*scale));
-     else{s.el.x2=Math.round(b.cx+(s.x2-b.cx)*scale);s.el.y2=Math.round(b.cy+(s.y2-b.cy)*scale)}})
+     else dispSetEnd(s.el,b.cx+(s.x2-b.cx)*scale,b.cy+(s.y2-b.cy)*scale);dispKeep(s.el)})
    }
-   renderDisp();return}
+   dispGroup=dispGroupSnap();renderDisp();return}
   if(!dispDrag)return;const svg=$('dispSvg');if(!svg)return;
   const pt=dispPt(svg,ev.clientX,ev.clientY);const el=dispFind(dispDrag.id);if(!el)return;
-  const dx=pt.x-dispDrag.sx,dy=pt.y-dispDrag.sy,clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
-  if(dispDrag.mode=='move'){el.x1=clamp(Math.round(dispDrag.ox1+dx),0,DISP_W-1);el.y1=clamp(Math.round(dispDrag.oy1+dy),0,DISP_H-1);
-   if(!dispRound(el)){el.x2=clamp(Math.round(dispDrag.ox2+dx),0,255);el.y2=clamp(Math.round(dispDrag.oy2+dy),0,255)}}
-  else if(dispRound(el))el.x2=clamp(Math.round(Math.hypot(pt.x-el.x1,pt.y-el.y1)),1,60);
-  else{el.x2=clamp(Math.round(dispDrag.ox2+dx),0,255);el.y2=clamp(Math.round(dispDrag.oy2+dy),0,255)}
+  const WX=Math.floor(dispWide()[1])-1,dx=pt.x-dispDrag.sx,dy=pt.y-dispDrag.sy,clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+  const D=dispDrag;
+  if(D.mode=='move'){if(dispRound(el)){const m=dispEdgy(el)?el.x2:0;el.x1=clamp(Math.round(D.ox1+dx),m,WX);el.y1=clamp(Math.round(D.oy1+dy),m,DISP_H-1)}
+   else{ // both corners move by the same amount, so nothing changes size against an edge
+    const mx=Math.round(clamp(dx,-Math.min(D.ox1,D.ox2),Math.max(0,WX-Math.max(D.ox1,D.ox2)))),my=Math.round(clamp(dy,-Math.min(D.oy1,D.oy2),DISP_H-1-Math.max(D.oy1,D.oy2)));
+    el.x1=D.ox1+mx;el.y1=D.oy1+my;dispSetEnd(el,D.ox2+mx,D.oy2+my)}}
+  else if(dispRound(el))el.x2=clamp(Math.round(Math.hypot(pt.x-el.x1,pt.y-el.y1)),1,dispEdgy(el)?Math.min(60,el.x1,el.y1):60);
+  else if(el.shape==2)dispSetEnd(el,clamp(D.ox2+dx,0,WX),clamp(D.oy2+dy,0,DISP_H-1));
+  else if(el.angleStart){ // turned: grow from the middle, along the shape's own sides
+   const a=el.angleStart*Math.PI/180,C=Math.cos(a),Q=Math.sin(a),cx=(D.ox1+D.ox2)/2,cy=(D.oy1+D.oy2)/2,w=clamp(Math.abs((pt.x-cx)*C+(pt.y-cy)*Q),2,Math.min(cx,60)),h=clamp(Math.abs((pt.y-cy)*C-(pt.x-cx)*Q),2,Math.min(cy,60));
+   el.x1=Math.round(cx-w);el.x2=Math.round(cx+w);el.y1=Math.round(cy-h);el.y2=Math.round(cy+h)}
+  else{el.x2=clamp(Math.round(D.ox2+dx),D.ox2>D.ox1?el.x1+3:0,255);el.y2=clamp(Math.round(D.oy2+dy),D.oy2>D.oy1?el.y1+3:0,255)}
   dispRenderOne(svg,el)});
  document.addEventListener('pointerup',()=>{dispDrag=null;
   // Re-snapshot where the group actually ended up, so the NEXT separate drag (say, a resize
@@ -524,8 +657,9 @@ function wireDisp(){
   // started this whole mode at.
   if(dispGroupDrag){dispGroupDrag=null;dispGroup=dispGroupSnap();renderDisp()}})}
 wireDisp();
-function dispSync(){if(tab!='display')return;const svg=$('dispSvg');if(!svg)return;
- if(!svg.dataset.loaded){svg.dataset.loaded='1';act('displayload')}
+function dispSync(){const svg=$('dispSvg');$('dispTryBtn').hidden=!layReady();if(tab!='display'||!svg)return;
+ if(!svg.dataset.loaded&&S.board){svg.dataset.loaded='1';if(!S.display)act('displayload')}
+ $('dispAway').hidden=!!S.board;$('dispSave').disabled=$('dispReload').disabled=!S.board;
  dispGroupRefresh();dispTryRefresh();
  const msg=$('dispMsg');if(msg){msg.hidden=!S.notice;if(S.notice)msg.textContent=S.notice}
  const d=S.display;
@@ -537,11 +671,13 @@ function dispSync(){if(tab!='display')return;const svg=$('dispSvg');if(!svg)retu
    pa.innerHTML=presetsA.map(p=>`<option value="${p.id}">${e(p.name)}</option>`).join('');
    pb.innerHTML=presetsB.map(p=>`<option value="${p.id}">${e(p.name)}</option>`).join('')}
   else if(!ready&&!pa.options.length){const opt=`<option value="">${presetsHarvesting||!presetsFor?'Reading your controller…':'Not available for this controller'}</option>`;pa.innerHTML=opt;pb.innerHTML=opt}
-  pa.disabled=pb.disabled=!ready;if(pu)pu.disabled=!ready}
+  pa.disabled=pb.disabled=!ready;if(pu)pu.disabled=!ready||!S.board}
  harvestPresets();
  if(!d){$('dispLoading').hidden=false;$('dispStage').hidden=true;return}
- const src=JSON.stringify(d);
+ if(dispHistWant===d.history)dispHistWant=null;
+ const hs=d.header+'|'+d.history;if(svg.dataset.hs!==undefined&&svg.dataset.hs!=hs&&!dispDrag&&!dispGroupDrag){if(dispGroup)dispGroup=dispGroupSnap();renderDisp()}svg.dataset.hs=hs;
+ const src=JSON.stringify([d.elementsA,d.elementsB,d.pins]);
  if(src!=svg.dataset.src&&!dispDrag){svg.dataset.src=src;dispA=(d.elementsA||[]).map(x=>({...x}));dispB=(d.elementsB||[]).map(x=>({...x}));dispSel=null;dispGroup=null;
-  $('dispLoading').hidden=true;$('dispStage').hidden=false;
+  $('dispLoading').hidden=true;$('dispStage').hidden=false;$('dispTryBtn').hidden=false;
   renderDisp()}}
 </script></html>

@@ -12,6 +12,7 @@ func init() {
 	if v := os.Getenv("TEST_BOARD"); v != "" {
 		boardURL = v
 	}
+	boardOnNetwork = func() bool { _, err := os.Stat(filepath.Join(os.Getenv("TEST_DRIVES"), "net")); return err == nil }
 	if v := os.Getenv("TEST_RELEASES"); v != "" {
 		releasesURL = v
 		if d := os.Getenv("TEST_NUKE"); d != "" { // size and checksum of the stand-in eraser

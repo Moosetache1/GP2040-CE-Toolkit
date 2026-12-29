@@ -4,15 +4,10 @@ from playwright.sync_api import sync_playwright
 from PIL import Image
 root = pathlib.Path(__file__).resolve().parent.parent
 def svg(px):
-    # An arcade stick seen from above: ball top on the left, buttons on the right.
-    if px <= 24:
-        btn = [(166, 96), (222, 96), (166, 160), (222, 160)]
-        r, stick = 23, '<circle cx="78" cy="128" r="50" fill="#fff"/>'
-    else:
-        btn = [(146, 108), (186, 94), (226, 100), (146, 160), (186, 146), (226, 152)]
-        r, stick = 16.5, '<circle cx="75" cy="128" r="45" fill="none" stroke="#fff" stroke-width="12"/><circle cx="75" cy="128" r="25" fill="#fff"/>'
-    b = ''.join(f'<circle cx="{x}" cy="{y}" r="{r}"/>' for x, y in btn)
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="{px}" height="{px}"><rect x="2" y="2" width="252" height="252" rx="54" fill="#ec008c"/>{stick}<g fill="#fff">{b}</g></svg>'
+    # A plain toolbox: handle, body, a line for the lid and a latch.
+    w = 20 if px <= 24 else 14
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="{px}" height="{px}"><rect x="2" y="2" width="252" height="252" rx="54" fill="#ec008c"/>'
+            f'<g fill="none" stroke="#fff" stroke-width="{w}" stroke-linejoin="round" stroke-linecap="round"><rect x="52" y="86" width="152" height="112" rx="16"/><path d="M98 86V72a14 14 0 0 1 14-14h32a14 14 0 0 1 14 14v14M52 136h152M128 124v24"/></g></svg>')
 sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256]
 png = {}
 with sync_playwright() as p:

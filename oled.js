@@ -68,6 +68,7 @@ function draw(els,st={},hist=false,header=''){
    else if(m&6){const s=(m&2?st.L:st.R)||{x:mid,y:mid},f=(v,i)=>i<0?Math.min(65536-v,65535):v;X=T((x-r)+r*(f(s.x,ix)/mid));Y=T((y-r)+r*(f(s.y,iy)/mid))}
    ellipse(x,y,r,r,c,0);ellipse(X,Y,lr,lr,c,1);continue}
   if(![2,3,4,8,9].includes(el.type))continue;
+  if(el.angleStart>720||el.angleEnd>720||(el.shape==3||el.shape==4)&&(el.x1<el.x2||el.y1<el.x2))continue; // the firmware leaves these out of a custom layout
   const f=el.type==8?el.fill:(st.lit&&st.lit(el)?1:0),r=T(el.x2*k),x2=T(el.x2*k)+ox,y2=sY(el.y2);
   if(el.shape==0)ellipse(x,y,r,r,c,f);
   else if(el.shape==1)rect(x,y,x2,y2,c,f,el.angleStart);

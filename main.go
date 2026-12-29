@@ -71,8 +71,12 @@ type State struct {
 	Backup      *Backup         `json:"backup"`
 	Verified    string          `json:"verified"`
 	Backups     []Saved         `json:"backups"`
-	Eraser      obj             `json:"eraser"` // the exact file Clean install uses, shown before anything is clicked
-	Clean       bool            `json:"clean"`  // this install also wipes the board first
+	Eraser      obj             `json:"eraser"`     // the exact file Clean install uses, shown before anything is clicked
+	Installing  string          `json:"installing"` // the build being installed
+	Switched    bool            `json:"switched"`   // that build is for a different model than the controller reported
+	Rescue      obj             `json:"rescue"`     // GP2040-CE's file that opens settings mode once
+	Stalled     bool            `json:"stalled"`    // plugged in and on the network, but not answering
+	Clean       bool            `json:"clean"`      // this install also wipes the board first
 	Display     *DisplayData    `json:"display"`
 	DisplayBusy bool            `json:"displayBusy"`
 	Log         []string        `json:"log"`
@@ -91,6 +95,9 @@ type App struct {
 	root     string
 	cancel   context.CancelFunc
 	misses   int
+	silent   int // polls in a row where the controller was on the network but did not answer
+	hadBoard bool
+	checking atomic.Bool
 	inflight atomic.Int32 // configurator requests waiting on the controller
 	lastOK   atomic.Int64 // when the controller last answered one
 	sets     atomic.Int32 // settings groups written since a restore began
@@ -260,6 +267,10 @@ func (a *App) releaseFor(tag string) *Release {
 }
 
 func (a *App) checkReleases() {
+	if !a.checking.CompareAndSwap(false, true) {
+		return // one is already on its way
+	}
+	defer a.checking.Store(false)
 	a.log("Checking GitHub for firmware")
 	rs, err := fetchReleases(context.Background())
 	if err != nil {
@@ -267,7 +278,7 @@ func (a *App) checkReleases() {
 		a.set(func(s *State) { s.NetError = err.Error() })
 		return
 	}
-	a.set(func(s *State) { a.releases = rs; s.NetError = ""; a.retarget() })
+	a.set(func(s *State) { a.releases = rs; s.NetError = ""; s.Rescue = rescueInfo(rs); a.retarget() })
 	if t := a.snapshot().Target; t != nil {
 		a.log("Newest firmware on offer is %s", t.Tag)
 	}
@@ -292,6 +303,7 @@ func (a *App) watch() {
 }
 
 func (a *App) sight(b *Board, drive string) {
+	onNet := b == nil && drive == "" && boardOnNetwork()
 	a.mu.Lock()
 	if a.s.Phase == "preparing" || a.s.Phase == "flashing" || a.s.Phase == "restoring" {
 		a.mu.Unlock()
@@ -307,16 +319,28 @@ func (a *App) sight(b *Board, drive string) {
 			b = had
 		}
 	} else {
-		a.misses = 0
+		a.misses, a.hadBoard = 0, true
 	}
-	same := reflect.DeepEqual(had, b) && a.s.Drive == drive
+	// Unplugging takes the controller's network connection away with it. If that is still here
+	// and nothing answers for a while, the controller is stuck (GP2040-CE issue 1809).
+	if onNet && a.hadBoard {
+		a.silent++
+	} else {
+		a.silent = 0
+	}
+	stalled := a.silent >= 8 && b == nil
+	same := reflect.DeepEqual(had, b) && a.s.Drive == drive && a.s.Stalled == stalled
+	newlyStalled := stalled && !a.s.Stalled
 	phase := a.s.Phase
 	a.mu.Unlock()
 	if same {
 		return
 	}
 	a.set(func(s *State) {
-		s.Board, s.Drive = b, drive
+		s.Board, s.Drive, s.Stalled = b, drive, stalled
+		if b != nil && s.Notice == rescueNotice {
+			s.Notice = ""
+		}
 		if b != nil {
 			if s.Known == nil || *s.Known != *b {
 				if phase == "ready" {
@@ -340,6 +364,9 @@ func (a *App) sight(b *Board, drive string) {
 	} else if b == nil && had != nil {
 		a.log("Controller disconnected")
 	}
+	if newlyStalled {
+		a.log("The controller is still plugged in but stopped answering")
+	}
 	if drive != "" && b == nil {
 		a.log("A board is in flash mode at %s", drive)
 	}
@@ -351,11 +378,15 @@ func (a *App) verify(b Board) {
 	got, want := parseVersion(b.Version), parseVersion(a.fwTag)
 	if !got.ok || got.n != want.n || got.pre != want.pre {
 		msg = fmt.Sprintf("The controller reports %s, not %s. The update may not have taken.", b.Version, a.fwTag)
+	} else if !strings.EqualFold(b.Config, a.fwBoard) {
+		msg = fmt.Sprintf("The controller says it is %s, but I installed firmware for %s. The update may not have taken.", b.Config, a.fwBoard)
 	} else {
 		msg = "Confirmed: your controller is running " + b.Version + "."
 		var now obj
 		if s.Clean {
 			msg += " It is a clean install, so it has the default settings."
+		} else if s.Switched {
+			msg += " It now has the right firmware for " + a.fwBoard + ", but settings from the other model may still be on it. If the buttons are wrong, update again and tick Clean install."
 		} else if raw, err := boardGet(context.Background(), "/api/getPinMappings", 12*time.Second); err == nil && json.Unmarshal(raw, &now) == nil && s.Backup != nil {
 			changed := 0
 			for k, v := range s.Backup.pins {
@@ -433,6 +464,16 @@ func (a *App) prepare(ctx context.Context, b Board, r Release, as Asset, chosen 
 	}
 	a.log("Firmware checked: %d blocks for %s", info.Blocks, info.Chip())
 	warn := ""
+	switch in := boardInside(fw, as.board(), r.boards()); in {
+	case as.board():
+		a.log("The board name inside the file is %s, which is right", in)
+	case "":
+		a.log("This firmware has no board name inside to check")
+		warn = "This version is too old to carry a board name inside, so I could only go by the file's name."
+	default:
+		a.fail(fmt.Errorf("the firmware file is named for %s, but inside it says it is for %s. I didn't use it, and nothing was changed", chosen, in))
+		return
+	}
 	for i := range a.releases { // keep the current firmware beside the backup, as a way back
 		if o := a.releases[i]; strings.EqualFold(strings.TrimPrefix(o.Tag, "v"), strings.TrimPrefix(b.Version, "v")) {
 			if oa := o.assetFor(b.Config); oa != nil {
@@ -450,7 +491,7 @@ func (a *App) prepare(ctx context.Context, b Board, r Release, as Asset, chosen 
 		return
 	}
 	if info.TouchesSettings {
-		warn = "This firmware file replaces the settings on the controller. You will need to restore your backup afterward."
+		warn = strings.TrimSpace(warn + " This firmware file replaces the settings on the controller. You will need to restore your backup afterward.")
 	}
 	if extraWarn != "" {
 		if warn != "" {
@@ -461,7 +502,7 @@ func (a *App) prepare(ctx context.Context, b Board, r Release, as Asset, chosen 
 	}
 	a.set(func(s *State) {
 		a.fw, a.fwInfo, a.fwTag, a.fwBoard, a.old = fw, info, r.Tag, chosen, b
-		s.Phase, s.Step, s.Backup, s.Warning, s.Clean = "ready", "", bk, warn, false
+		s.Phase, s.Step, s.Backup, s.Warning, s.Clean, s.Installing, s.Switched = "ready", "", bk, warn, false, chosen, !sameModel(b.Config, chosen)
 	})
 }
 
@@ -609,6 +650,60 @@ func (a *App) flash(ctx context.Context) {
 	a.set(func(s *State) { s.Phase, s.Step, s.Board, s.Drive, s.Verified = "done", "", nil, "", "" })
 }
 
+// screenChanged keeps the Screen Layout tab in step when the status line or input history is changed
+// in the configurator. The layout being edited is left alone.
+func (a *App) screenChanged() {
+	time.Sleep(400 * time.Millisecond)
+	if s := a.snapshot(); s.Display == nil || s.Board == nil || s.Phase != "idle" || s.DisplayBusy {
+		return
+	}
+	d, err := loadDisplay(context.Background())
+	if err != nil {
+		return
+	}
+	a.set(func(s *State) {
+		if s.Display != nil {
+			c := *s.Display
+			c.Header, c.History = d.Header, d.History
+			s.Display = &c
+		}
+	})
+}
+
+const rescueNotice = "The rescue file ran. Settings mode should open here by itself in a few seconds."
+
+// rescue runs GP2040-CE's own force_webconfig file, for someone whose Start button no longer
+// opens settings mode. The file is checked to load into memory only, never into the storage
+// where the firmware and settings live.
+func (a *App) rescue(ctx context.Context, d flashDrive, tag string, as Asset) {
+	a.log("Downloading %s from GP2040-CE %s", as.Name, tag)
+	b, err := download(ctx, as, func(p int) { a.set(func(s *State) { s.Percent = min(p, 100) }) })
+	if err == nil {
+		err = checkRescue(b, d.chip)
+	}
+	if err == nil && ctx.Err() != nil {
+		err = context.Canceled
+	}
+	if err != nil {
+		a.fail(err)
+		return
+	}
+	a.set(func(s *State) { s.Step, s.Percent = "Starting the rescue file. Do not unplug", 0 })
+	if err := a.write(d.root, b); err != nil {
+		a.fail(fmt.Errorf("the rescue file did not finish copying (%v). Hold BOOTSEL while plugging the controller in, then try again", err))
+		return
+	}
+	for i := 0; i < 80; i++ {
+		if _, err := os.Stat(filepath.Join(d.root, "INFO_UF2.TXT")); err != nil {
+			a.log("The rescue file ran and the controller restarted")
+			a.set(func(s *State) { s.Phase, s.Step, s.Percent, s.Drive, s.Notice = "idle", "", 0, "", rescueNotice })
+			return
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	a.fail(fmt.Errorf("the rescue file was copied but the controller did not restart. Unplug it, hold BOOTSEL while plugging it in, then try again"))
+}
+
 func (a *App) write(root string, fw []byte) error {
 	h, err := os.OpenFile(filepath.Join(root, "firmware.uf2"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
 	if err != nil {
@@ -632,7 +727,7 @@ func (a *App) write(root string, fw []byte) error {
 }
 
 // clicked names the actions worth a line in the log, so it shows what led up to a problem.
-var clicked = map[string]string{"prepare": "back up and update", "prepareversion": "back up and install another version", "backup": "back up", "flash": "install the firmware",
+var clicked = map[string]string{"prepare": "back up and update", "prepareversion": "back up and install another version", "backup": "back up", "flash": "install the firmware", "rescue": "open settings mode with the rescue file",
 	"cancel": "stop", "restore": "restore a backup", "restoredisplay": "restore a screen layout", "deletebackup": "delete a backup",
 	"displaypreset": "load a preset", "displaysave": "save the screen layout to the controller"}
 
@@ -660,6 +755,11 @@ func (a *App) act(name string, q obj) string {
 		ambiguous := want == ""
 		if ambiguous {
 			want = str("board")
+		}
+		// "Not your controller?": used once and never remembered, because the name the controller
+		// reports now belongs to some other model.
+		if o := str("other"); o != "" {
+			want, ambiguous = o, false
 		}
 		as := r.assetFor(want)
 		if as == nil {
@@ -732,6 +832,27 @@ func (a *App) act(name string, q obj) string {
 		a.s.Clean = clean
 		a.s.Phase, a.s.Error, a.s.Step, a.s.Percent = "flashing", "", "Starting", 0
 		go a.flash(ctx)
+	case "rescue":
+		ds := flashDrives()
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if a.s.Phase != "idle" {
+			return "Finish what is running first."
+		}
+		if len(ds) == 0 {
+			return "Hold the BOOTSEL button while plugging the controller in first."
+		}
+		if len(ds) > 1 {
+			return "Two boards are in flash mode. Unplug the one you are not rescuing."
+		}
+		r, as := findRescue(a.releases)
+		if as == nil {
+			return "I couldn't find the rescue file. Check your internet connection and try again."
+		}
+		ctx, c := context.WithCancel(context.Background())
+		a.cancel = c
+		a.s.Phase, a.s.Error, a.s.Notice, a.s.Step, a.s.Percent = "flashing", "", "", "Downloading the rescue file", 0
+		go a.rescue(ctx, ds[0], r.Tag, *as)
 	case "cancel":
 		a.mu.Lock()
 		if a.cancel != nil {
@@ -848,8 +969,12 @@ func (a *App) act(name string, q obj) string {
 		a.mu.Unlock()
 		elemsA := elemsFromAny(q["elementsA"])
 		elemsB := elemsFromAny(q["elementsB"])
+		var history *bool
+		if h, ok := q["history"].(bool); ok {
+			history = &h
+		}
 		go func() {
-			err := saveDisplayLayout(context.Background(), elemsA, elemsB)
+			err := saveDisplayLayout(context.Background(), elemsA, elemsB, history)
 			a.set(func(s *State) {
 				s.DisplayBusy = false
 				if err != nil {
@@ -857,7 +982,15 @@ func (a *App) act(name string, q obj) string {
 					return
 				}
 				s.Notice = "Screen layout saved. Unplug the controller and plug it back in normally to see it."
-				s.Display = &DisplayData{Supported: true, ElementsA: elemsA, ElementsB: elemsB}
+				d := DisplayData{}
+				if s.Display != nil {
+					d = *s.Display // keep the status line, input history and pins
+				}
+				d.Supported, d.ElementsA, d.ElementsB = true, elemsA, elemsB
+				if history != nil {
+					d.History = *history
+				}
+				s.Display = &d
 			})
 		}()
 	default:
@@ -881,6 +1014,9 @@ func (a *App) configurator() http.HandlerFunc {
 		Transport: &http.Transport{Proxy: nil, DisableKeepAlives: true, MaxConnsPerHost: 4, DisableCompression: true, DialContext: (&net.Dialer{Timeout: 5 * time.Second}).DialContext},
 		ModifyResponse: func(r *http.Response) error {
 			a.lastOK.Store(time.Now().UnixMilli())
+			if p := r.Request.URL.Path; r.Request.Method == "POST" && r.StatusCode == 200 && (p == "/api/setDisplayOptions" || p == "/api/setGamepadOptions") {
+				go a.screenChanged()
+			}
 			if r.Request.Method == "POST" && strings.HasPrefix(r.Request.URL.Path, "/api/set") {
 				a.sets.Add(1)
 				if r.StatusCode != 200 {

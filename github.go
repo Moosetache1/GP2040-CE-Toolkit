@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -109,6 +110,7 @@ func boardOf(asset string) string {
 	s := asset[:len(asset)-4]
 	return s[strings.LastIndex(s, "_")+1:]
 }
+func (a Asset) board() string { return boardOf(a.Name) }
 func (r Release) assetFor(board string) *Asset {
 	for i := range r.Assets {
 		if b := boardOf(r.Assets[i].Name); b != "" && strings.EqualFold(b, board) {
@@ -217,4 +219,47 @@ func download(ctx context.Context, a Asset, progress func(int)) ([]byte, error) 
 		}
 	}
 	return out, nil
+}
+
+const rescueName = "force_webconfig.uf2"
+
+// findRescue finds the newest final release that has the rescue file with a published checksum.
+func findRescue(rs []Release) (*Release, *Asset) {
+	var best *Release
+	var file *Asset
+	for i := range rs {
+		r := &rs[i]
+		v := parseVersion(r.Tag)
+		if r.Draft || !v.ok || r.isBeta() || (best != nil && v.cmp(parseVersion(best.Tag)) <= 0) {
+			continue
+		}
+		for j := range r.Assets {
+			if as := &r.Assets[j]; as.Name == rescueName && strings.HasPrefix(as.Digest, "sha256:") {
+				best, file = r, as
+			}
+		}
+	}
+	return best, file
+}
+
+func rescueInfo(rs []Release) obj {
+	r, as := findRescue(rs)
+	if as == nil {
+		return nil
+	}
+	return obj{"tag": r.Tag, "page": r.Page, "sha256": strings.TrimPrefix(as.Digest, "sha256:")}
+}
+
+// boardOnNetwork reports whether this PC still has the network connection a controller in
+// settings mode creates. The controller is always 192.168.7.1 and gives the PC an address beside it.
+var boardOnNetwork = func() bool {
+	as, _ := net.InterfaceAddrs()
+	for _, a := range as {
+		if n, ok := a.(*net.IPNet); ok {
+			if ip := n.IP.To4(); ip != nil && ip[0] == 192 && ip[1] == 168 && ip[2] == 7 {
+				return true
+			}
+		}
+	}
+	return false
 }

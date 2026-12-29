@@ -111,7 +111,7 @@ func sortedElems(m map[string]rawElement, side string) []DispElem {
 			AngleStart: p.AngleStart, AngleEnd: p.AngleEnd, Closed: p.Closed,
 		})
 	}
-	return out
+	return withoutStandIn(out)
 }
 
 // DisplayData is what the UI needs to show and edit the OLED's button picture.
@@ -215,6 +215,17 @@ func packElement(e DispElem) [customLayoutElementBytes]byte {
 	return b
 }
 
+// emptySide stands in for a side with no buttons. It is an ordinary shape that the firmware and the
+// configurator both accept, but at 200,100 it never reaches the 128 by 64 screen.
+var emptySide = DispElem{Type: gpElementShape, X1: 200, Y1: 100}
+
+func withoutStandIn(es []DispElem) []DispElem {
+	if len(es) == 1 && packElement(es[0]) == packElement(emptySide) {
+		return nil
+	}
+	return es
+}
+
 func clampByte(v int) int {
 	if v < 0 {
 		return 0
@@ -234,6 +245,12 @@ func encodeLayout(elems []DispElem) string {
 			break
 		}
 		p := packElement(e)
+		buf = append(buf, p[:]...)
+	}
+	// A side with nothing at all makes the firmware bring its default buttons back at the next
+	// start (config_utils.cpp), so an empty side is saved as one dot far outside the screen.
+	if len(buf) == 0 {
+		p := packElement(emptySide)
 		buf = append(buf, p[:]...)
 	}
 	return base64.StdEncoding.EncodeToString(buf)
@@ -297,7 +314,8 @@ func restoreDisplayFromBackup(ctx context.Context, backupDir string) error {
 // a name baked into the firmware). It reads the controller's full current display
 // settings first and only changes the layout fields, so nothing else (splash, saver,
 // contrast...) is touched.
-func saveDisplayLayout(ctx context.Context, elemsA, elemsB []DispElem) error {
+// history turns the input history line on or off along with the save; nil leaves it alone.
+func saveDisplayLayout(ctx context.Context, elemsA, elemsB []DispElem, history *bool) error {
 	if len(elemsA) > customLayoutMaxElements || len(elemsB) > customLayoutMaxElements {
 		return errors.New("that is more buttons than the screen can hold")
 	}
@@ -312,6 +330,12 @@ func saveDisplayLayout(ctx context.Context, elemsA, elemsB []DispElem) error {
 	doc["buttonLayoutRight"] = buttonLayoutCustomDefinedB
 	doc["customLayoutA"] = encodeLayout(elemsA)
 	doc["customLayoutB"] = encodeLayout(elemsB)
+	if history != nil {
+		doc["inputHistoryEnabled"] = *history
+		if n, _ := doc["inputHistoryLength"].(float64); *history && n < 1 {
+			doc["inputHistoryLength"] = 21 // the firmware's own default, a full row
+		}
+	}
 	return boardPost(ctx, "/api/setDisplayOptions", doc)
 }
 
@@ -418,7 +442,7 @@ func decodeLayout(b64, side string) []DispElem {
 			Value: w(6), AngleStart: w(8), AngleEnd: w(10),
 		})
 	}
-	return out
+	return withoutStandIn(out)
 }
 
 // backupLayout reads the screen layout inside a backup, for the picture shown before it is

@@ -4,11 +4,13 @@ A Windows app that puts the GP2040-CE web configurator, a backup-first firmware 
 
 This is an unofficial companion app. It is not made or endorsed by the GP2040-CE project. It's MIT licensed, the same as GP2040-CE itself — if anyone on the GP2040-CE team ever wants to use, adapt, or fold any part of it into the official project, it's yours for the taking.
 
-The "Configurator" tab is the real GP2040-CE web configurator, embedded unmodified — it's there so you don't need to also keep a browser tab open, not the main point of this app. The actual point is the backup-first firmware updater and the screen-layout editor below. Questions or requests are welcome — [open an issue](https://github.com/Moosetache1/GP2040-CE-Toolkit/issues).
+The **Configurator** tab shows your controller's own GP2040-CE web configurator, so you don't need to keep a browser tab open too. Nothing on the controller is changed to do this. While it is on screen, the app adds three shortcuts to its menu (Backups, Screen Layout and Firmware Updates), and its **Get Latest Version** button opens Firmware Updates instead of downloading a file, so your settings are backed up first.
+
+The main point of this app is the backup-first firmware updater and the screen-layout editor. Questions or requests are welcome — [open an issue](https://github.com/Moosetache1/GP2040-CE-Toolkit/issues).
 
 <p align="center">
-  <img src="screenshots/screen-layout.png" width="420" alt="Screen Layout editor, showing the layout as it looks on the controller's OLED">
-  <img src="screenshots/backups-and-layouts.png" width="420" alt="Backups and Layouts tab, previewing a backup's screen layout before restoring it">
+  <img src="screenshots/screen-layout.png" width="420" alt="Screen Layout editor in Try it out, with one of every shape and the joystick pushed right">
+  <img src="screenshots/backups.png" width="420" alt="Backups tab, listing saved backups for the connected controller">
 </p>
 
 ## Made with AI
@@ -19,8 +21,8 @@ The code, tests and this guide were written by Claude, Anthropic's AI model. Mus
 
 What this app talks to, so you don't have to take it on faith:
 
-- **Your controller**, at `http://192.168.7.1` — the same local address the official GP2040-CE web configurator itself uses once it's plugged in and in config mode. The "Configurator" tab is that exact configurator, unmodified.
-- **GitHub's official GP2040-CE releases**, to check for and download firmware. Each file is checked against GitHub's own checksum and your controller's chip type before anything is written.
+- **Your controller**, at `http://192.168.7.1` — the same local address the official GP2040-CE web configurator itself uses once it's plugged in and in config mode. The Configurator tab shows that same configurator, with the shortcuts described above.
+- **GitHub's official GP2040-CE releases**, to check for and download firmware. Each file is checked against GitHub's own checksum, your controller's chip type, and the board name built into the firmware before anything is written. The rescue file described below comes from the same releases, and is only downloaded if you click its button.
 - **Raspberry Pi's GitHub**, only if you tick Clean install, to download their official flash eraser. It is checked against a checksum built into the app before it is used.
 - **Itself**, on your own PC, to show its interface. Nothing goes further than that.
 
@@ -45,25 +47,38 @@ Grab `GP2040-CE Toolkit.exe` from the [releases page](https://github.com/Mooseta
 
 3. The configurator opens by itself. Choose **Firmware Updates** in its menu to back up or update.
 
-   <img src="screenshots/configurator.png" width="420" alt="Configurator tab, showing the controller's own web configurator">
+   <img src="screenshots/configurator.png" width="420" alt="Configurator tab, showing the controller's own web configurator with the app's shortcuts in its menu">
 
 ## Picking the right firmware
 
 The app reads which board model your controller reports and matches it to the right release file by itself. If a release renames or splits a model (as v0.8.0 did for Haute42COSMOX) and the exact name is missing, it asks once which model you have, then remembers that choice for next time, so you're never asked again for the same controller.
 
 <img src="screenshots/firmware-updates.png" width="420" alt="Firmware Updates tab, showing the controller is up to date">
-<img src="screenshots/firmware-update-progress.png" width="420" alt="Firmware Updates tab, mid-update, showing the backup-your-settings progress bar">
 
 Open "Other versions" on that same screen to back up and install any past release instead, such as rolling back after a new one breaks something. Going back a big jump can scramble some settings, so it warns you first and backs up either way.
 
 <img src="screenshots/other-versions.png" width="420" alt="Firmware Updates tab, Other versions open, showing a dropdown of past releases">
 
-## Backups & Layouts
+## Backups
+
+Every update backs up your settings first. To make a backup yourself, click **Back up now** here. The list shows backups for the controller you have plugged in, with a link to show the rest.
 
 - **Restore:** puts a backup back on the controller. It saves the current settings first, loads the backup through the configurator's own Backup page, then reads everything back and says what matched.
 - **Screen layout only:** restores just that backup's OLED screen layout, leaving everything else (buttons, LEDs, profiles) on the controller untouched. You see a picture of that layout, drawn as the OLED would show it, before you confirm. Backups made before this version that use a built-in layout only saved its name, so they have no picture, but they still restore.
 - **Delete:** removes a backup file you no longer want. It's a local file delete — nothing is sent to the controller.
 - LED settings from v0.7 backups are not restored on v0.8, because the new firmware stores them differently.
+
+## If the wrong firmware is on your controller
+
+The controller reports the name of whatever firmware is on it, so with another model's firmware it reports the wrong name. On **Firmware Updates**, click **Choose the right one** and pick the exact name printed on your controller or its box. The app backs up first, suggests a clean install, and checks the name again afterwards.
+
+Before installing anything, the app also looks for the board name inside the firmware file and refuses a file made for a different board. Very old firmware, such as v0.7.0, has no name inside, so the app tells you it couldn't check.
+
+## If you can't get into settings mode
+
+If holding **Start** no longer works, for example because Start was changed to another button, open **Having trouble connecting?** on the connect screen and follow the steps there. It runs GP2040-CE's own `force_webconfig.uf2`, which opens settings mode once. The app only accepts it if every part of it loads into the controller's memory, so it can't write over your firmware or settings.
+
+If the controller stops answering while it is still plugged in, the app says so. This is a [known GP2040-CE bug](https://github.com/OpenStickCommunity/GP2040-CE/issues/1809) on RP2040 boards. Unplug it and plug it back in holding Start.
 
 ## Clean install
 
@@ -79,16 +94,18 @@ The editor shows your layout the way the controller's OLED will: the same 128x64
 
 **Edit**
 
-- **Move and resize:** drag a button or joystick to move it, or drag its pink handle to resize it. You can also add new ones. Untick **Real screen pixels** for a smooth view while you work.
+- **Move and resize:** drag a button or joystick to move it, or drag its pink handle to resize it. Untick **Real screen pixels** for a smooth view while you work.
+- **Add a shape:** circle, square, pill, polygon, arc, line, joystick, or a set of four WASD keys. Squares, pills, polygons and arcs can be turned. Any shape except a joystick can be a button that lights up or just part of the picture. Lines are always part of the picture.
 - **Match each circle to the right button:** click a circle and pick the input it stands for, either a gamepad button (B1, L1, Up and so on) or a specific GPIO pin. Press that button on your controller and the matching circle lights up on the OLED. If your screen lights the wrong circle, or none at all, this is where you fix it. It only changes what the screen shows, not what the button does in games.
 - **Joysticks:** choose whether a joystick follows Up, Down, Left and Right or an analog stick.
-- **Start from a preset:** load one of GP2040-CE's own named layouts (Stickless, Arcade, Noir 8, and the rest) for either side, then edit from there.
+- **Input history:** turns the controller's own input history line on or off when you save. While it is on, the controller draws the layout smaller to make room for it, and the preview shows that.
+- **Start from a preset:** load one of GP2040-CE's own named layouts (Stickless, Arcade, Noir 8, and the rest) for either side, then edit from there. **All shapes demo** shows one of everything the controller can draw, and you can bring your own layout back with one click.
 - **Auto-fit layout:** makes the whole layout, both sides together, as large as it can be without running off the screen.
 - **Move/resize together:** grabs everything on both sides as one unit. It stays off until you click it.
 
 **Try it out**
 
-Click **Try it out**, then hold the mouse on a button to light it up, or drag a joystick to move it. This is a simulation. It doesn't read your controller, and it doesn't change your layout.
+Click **Try it out**, then hold the mouse on a button to light it up, drag a joystick to move it, or use the keyboard keys shown on screen. To see your real presses, unplug the controller and plug it back in normally. The layout stays open, and buttons light up as you press them. This needs an input mode with the standard button order, such as XInput. Trying things out never changes your layout.
 
 To see the layout on the real screen while the controller is in web config mode, press and release B1 (Cross on PlayStation, A on Xbox). Press it again to go back.
 
